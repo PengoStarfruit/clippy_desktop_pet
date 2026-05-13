@@ -4,8 +4,11 @@ from typing import Type
 class Main():
     def __init__(self) -> None:
         root : Type[tk.TK] = tk.Tk()
-        #root.wait_visibility(root)
-        root.wm_attributes('-alpha', 0.7)
+        
+        root.attributes('-topmost', True)
+        root.overrideredirect(True)
+        root.geometry("150x150")
+        root.wm_attributes('-alpha', 0.8)
         root.mainloop()
         
 
