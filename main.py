@@ -44,6 +44,12 @@ class StateMachine():
     def getCurrentFrame(self) -> int:
         return self.currentFrame
     
+    def openApp():
+        pass
+    
+    def newWindow():
+        pass
+    
 class Main():
     def __init__(self) -> None:
         self.root : Type[tk.TK] = tk.Tk()
@@ -77,7 +83,7 @@ class Main():
         self.border.pack(fill="both", expand=True)
         self.border.grid(row=0, column=0, sticky="nsew")
         self.border.grid_rowconfigure(0, weight=1)
-        self.border.grid_columnconfigure(0, weight=1)
+        self.border.grid_columnconfigure(0, weight=1)  
         
         self.window = tk.Frame(self.border, bg=bgColor)
         self.window.pack(fill="both", expand=True, padx=2, pady=2)
