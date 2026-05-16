@@ -8,6 +8,8 @@ class StateMachine():
     def __init__(self):
         states : dict = {}
         
+        self.soundsDir : str = ".//sounds//"
+        
         queue : list = ["bike"]
         
         self.currentState : str = queue[0]
@@ -15,11 +17,9 @@ class StateMachine():
         
         self.currentFrame = 0
         
-        while True:
-            self.update()
+        """playsound(self.soundsDir +"start.mp3")"""
+        
     # add state queue
-    def start(self) -> None:
-        pass
     
     def update(self) -> None:
         pass
@@ -27,8 +27,11 @@ class StateMachine():
     def getCurrentState(self):
         return self.currentState
     
-    def incrementFrame(self) -> None:
-        self.currentFrame += 1
+    def incrementFrame(self, maxFrames) -> None:
+        if self.currentFrame >= maxFrames - 1:
+            self.currentFrame = 0
+        else:
+            self.currentFrame += 1
     
     def getCurrentFrame(self) -> int:
         return self.currentFrame
@@ -37,13 +40,11 @@ class Main():
     def __init__(self) -> None:
         self.root : Type[tk.TK] = tk.Tk()
         
-        stateMachine : type[StateMachine] = StateMachine()
+        self.stateMachine : type[StateMachine] = StateMachine()
         
         self.state : str = "bike" # reminder to move this to state machine and replace with a get current state function from state machine
-        self.currentFrame : int = 0
         
         self.framesDir : str = ".//frames//"
-        self.soundsDie : str = ".//sounds//"
         
         #XP colors
         bgColor : str = "#edead9"
@@ -111,19 +112,15 @@ class Main():
     
     def playAnimation(self):
         match self.state:
-            case "idle":
-                if self.currentFrame >= len(self.idle):
-                    self.currentFrame = 0    
-                self.clippy.configure(image=self.idle[self.currentFrame])
-            case "airplane":
-                if self.currentFrame >= len(self.airplane):
-                    self.currentFrame = 0    
-                self.clippy.configure(image=self.airplane[self.currentFrame])
+            case "idle":  
+                self.clippy.configure(image=self.idle[self.stateMachine.getCurrentFrame()])
+                self.stateMachine.incrementFrame(len(self.idle))
+            case "airplane":   
+                self.clippy.configure(image=self.airplane[self.stateMachine.getCurrentFrame()])
+                self.stateMachine.incrementFrame(len(self.airplane))
             case "bike":
-                if self.currentFrame >= len(self.bike):
-                    self.currentFrame = 0
-                self.clippy.configure(image=self.bike[self.currentFrame])
-        self.currentFrame += 1
+                self.clippy.configure(image=self.bike[self.stateMachine.getCurrentFrame()])
+                self.stateMachine.incrementFrame(len(self.bike))
         
         self.root.after(100, self.playAnimation)      
         
