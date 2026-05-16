@@ -6,23 +6,31 @@ from pathlib import Path
 
 class StateMachine():
     def __init__(self):
-        states : dict = {}
+        self.states : dict = {} # figure this gargon out
         
         self.soundsDir : str = ".//sounds//"
         
-        queue : list = ["bike"]
+        self.queue : list = ["bike"]
         
-        self.currentState : str = queue[0]
+        self.currentState : str = self.queue[0]
         self.nextState : str = "idle"
         
         self.currentFrame = 0
         
-        """playsound(self.soundsDir +"start.mp3")"""
+        startThread = threading.Thread(target=playsound,
+                                       args=(f"{self.soundsDir}start.mp3",),
+                                       daemon=True)
+        startThread.start()
+
+        updateThread = threading.Thread(target=self.update)
+        updateThread.start()
         
     # add state queue
     
     def update(self) -> None:
-        pass
+        print("test")
+        time.sleep(3)
+        self.update()
     
     def getCurrentState(self):
         return self.currentState
@@ -42,7 +50,7 @@ class Main():
         
         self.stateMachine : type[StateMachine] = StateMachine()
         
-        self.state : str = "bike" # reminder to move this to state machine and replace with a get current state function from state machine
+        self.state : str = self.stateMachine.getCurrentState()
         
         self.framesDir : str = ".//frames//"
         
@@ -81,7 +89,7 @@ class Main():
         self.titleBar.grid(row=0, column=0, sticky="ew")
         self.titleBar.grid_columnconfigure(0, weight=1)
         
-        self.title = tk.Label(self.titleBar, text="Clippy", bg=titleColor, fg="white",font=("Tahoma", 9, "bold"))
+        self.title = tk.Label(self.titleBar, text="MsXP - Clippy", bg=titleColor, fg="white",font=("Tahoma", 9, "bold"))
         self.title.grid(row=0, column=0, sticky="w", padx=8)
         
         self.closeButton = tk.Button(self.titleBar, text="X", command=self.root.destroy, bg="#D9544F", fg="white", bd=1, relief="raised", font=("Tahoma", 8, "bold"), width=3)
@@ -123,7 +131,6 @@ class Main():
                 self.stateMachine.incrementFrame(len(self.bike))
         
         self.root.after(100, self.playAnimation)      
-        
         
     def startMove(self, event) -> None:
         self.root.x = event.x
