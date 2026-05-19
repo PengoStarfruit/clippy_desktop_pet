@@ -122,7 +122,7 @@ class Main():
         self.title.bind("<B1-Motion>", self.moveWindow)
         
 
-        self.root.after(100, self.playAnimation)
+        self.root.after(80, self.playAnimation)
         self.root.mainloop()
         
     def loadFrames(self,ani : str) -> list:
@@ -152,7 +152,7 @@ class Main():
                 self.clippy.configure(image=self.bikeExit[self.stateMachine.getCurrentFrame()])
                 self.stateMachine.incrementFrame(len(self.bikeExit))
         
-        self.root.after(150, self.playAnimation)      
+        self.root.after(120, self.playAnimation)
     
     #draggability functionality    
     def startMove(self, event) -> None:
