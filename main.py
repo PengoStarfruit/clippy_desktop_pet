@@ -6,14 +6,15 @@ from pathlib import Path
 
 class StateMachine():
     def __init__(self):
-        self.states : dict = {} # figure this gargon out
+        self.states : dict = {} # figure this jargon out
         
         self.soundsDir : str = ".//sounds//"
         
-        self.queue : list = ["bike"]
+        self.seed : int = random.randint(1,100)
+        self.queue : list = ["bike_exit"]
         
-        self.currentState : str = self.queue[0]
-        self.nextState : str = "idle"
+        self.currentState : str = "bike_entrance"
+        self.stateFinished : bool = False
         
         self.currentFrame = 0
         
@@ -22,21 +23,26 @@ class StateMachine():
                                        daemon=True)
         startThread.start()
 
-        updateThread = threading.Thread(target=self.update)
+        updateThread = threading.Thread(target=self.update, daemon=True)
         updateThread.start()
         
+        # add task where you have to feed him txt files on your pc
     # add state queue
     
     def update(self) -> None:
-        print("test")
-        time.sleep(3)
-        self.update()
+        while True:
+            if len(self.queue) != 0 and self.stateFinished:
+                self.stateFinished = False
+                self.changeState()
+            time.sleep(0.1)
+        
     
-    def getCurrentState(self):
+    def getCurrentState(self) -> str:
         return self.currentState
     
     def incrementFrame(self, maxFrames) -> None:
         if self.currentFrame >= maxFrames - 1:
+            self.stateFinished = True
             self.currentFrame = 0
         else:
             self.currentFrame += 1
@@ -44,19 +50,22 @@ class StateMachine():
     def getCurrentFrame(self) -> int:
         return self.currentFrame
     
-    def openApp():
+    def openApp(self):
         pass
     
-    def newWindow():
+    def newWindow(self):
         pass
+    
+    def changeState(self) -> None:
+        self.currentState = self.queue[0]
+        self.queue.pop(0)
+        self.seed = random.randint(1,100)
     
 class Main():
     def __init__(self) -> None:
         self.root : Type[tk.TK] = tk.Tk()
         
         self.stateMachine : type[StateMachine] = StateMachine()
-        
-        self.state : str = self.stateMachine.getCurrentState()
         
         self.framesDir : str = ".//frames//"
         
@@ -68,7 +77,8 @@ class Main():
         #Animation Frames
         self.airplane : list = self.loadFrames("airplane")
         self.idle : list = self.loadFrames("idle")
-        self.bike : list = self.loadFrames("bike")
+        self.bikeEntrance : list = self.loadFrames("bike_entrance")
+        self.bikeExit : list = self.loadFrames("bike_exit")
         
         #Root window attributes
         self.root.overrideredirect(True)
@@ -108,13 +118,15 @@ class Main():
         #Dragging functionality
         self.titleBar.bind("<Button-1>", self.startMove)
         self.titleBar.bind("<B1-Motion>", self.moveWindow)
+        self.title.bind("<Button-1>", self.startMove)
+        self.title.bind("<B1-Motion>", self.moveWindow)
         
-        
-        
+
         self.root.after(100, self.playAnimation)
         self.root.mainloop()
         
     def loadFrames(self,ani : str) -> list:
+        #loads all frames in their respective directories
         path : Path = Path(self.framesDir + ani)
         
         frames : list = []
@@ -125,19 +137,24 @@ class Main():
         return frames
     
     def playAnimation(self):
-        match self.state:
+        #switches animation based on current state
+        match self.stateMachine.getCurrentState():
             case "idle":  
                 self.clippy.configure(image=self.idle[self.stateMachine.getCurrentFrame()])
                 self.stateMachine.incrementFrame(len(self.idle))
             case "airplane":   
                 self.clippy.configure(image=self.airplane[self.stateMachine.getCurrentFrame()])
                 self.stateMachine.incrementFrame(len(self.airplane))
-            case "bike":
-                self.clippy.configure(image=self.bike[self.stateMachine.getCurrentFrame()])
-                self.stateMachine.incrementFrame(len(self.bike))
+            case "bike_entrance":
+                self.clippy.configure(image=self.bikeEntrance[self.stateMachine.getCurrentFrame()])
+                self.stateMachine.incrementFrame(len(self.bikeEntrance))
+            case "bike_exit":
+                self.clippy.configure(image=self.bikeExit[self.stateMachine.getCurrentFrame()])
+                self.stateMachine.incrementFrame(len(self.bikeExit))
         
-        self.root.after(100, self.playAnimation)      
-        
+        self.root.after(150, self.playAnimation)      
+    
+    #draggability functionality    
     def startMove(self, event) -> None:
         self.root.x = event.x
         self.root.y = event.y
