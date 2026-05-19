@@ -11,7 +11,7 @@ class StateMachine():
         self.soundsDir : str = ".//sounds//"
         
         self.seed : int = random.randint(1,100)
-        self.queue : list = ["bike_exit"]
+        self.queue : list = ["idle1", "bike_exit"]
         
         self.currentState : str = "bike_entrance"
         self.stateFinished : bool = False
@@ -139,7 +139,7 @@ class Main():
     def playAnimation(self):
         #switches animation based on current state
         match self.stateMachine.getCurrentState():
-            case "idle":  
+            case "idle1":  
                 self.clippy.configure(image=self.idle[self.stateMachine.getCurrentFrame()])
                 self.stateMachine.incrementFrame(len(self.idle))
             case "airplane":   
