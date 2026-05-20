@@ -4,6 +4,24 @@ from playsound3 import playsound
 from tkinter import *
 from pathlib import Path
 
+class State():
+    def __init__(self, name : str, nextState : str = "idle1", repeat : int = 0) -> None:
+        self.name : str = name
+        self.nextState : type[State] = nextState
+        self.repeat : int = repeat
+    
+    def getName(self) -> str:
+        return self.name
+        
+    def getNextState(self):
+        return self.nextState
+    
+    def getRepeats(self) -> int:
+        return self.repeat
+    
+    def exit(self):
+        pass
+
 class StateMachine():
     def __init__(self):
         self.states : dict = {} # figure this jargon out
@@ -13,8 +31,11 @@ class StateMachine():
         self.seed : int = random.randint(1,100)
         self.queue : list = ["idle1", "bike_exit"]
         
-        self.currentState : str = "bike_entrance"
-        self.stateFinished : bool = False
+        self.currentState = None
+        
+        self.currentAnimation : str = "bike_entrance"
+        self.animationFinished : bool = False
+        self.repeat : int = 0
         
         self.currentFrame = 0
         
@@ -31,18 +52,18 @@ class StateMachine():
     
     def update(self) -> None:
         while True:
-            if len(self.queue) != 0 and self.stateFinished:
-                self.stateFinished = False
+            if len(self.queue) != 0 and self.animationFinished:
+                self.animationFinished = False
                 self.changeState()
             time.sleep(0.1)
         
     
-    def getCurrentState(self) -> str:
-        return self.currentState
+    def getCurrentAnimation(self) -> str:
+        return self.currentAnimation
     
     def incrementFrame(self, maxFrames) -> None:
         if self.currentFrame >= maxFrames - 1:
-            self.stateFinished = True
+            self.animationFinished = True
             self.currentFrame = 0
         else:
             self.currentFrame += 1
@@ -57,9 +78,12 @@ class StateMachine():
         pass
     
     def changeState(self) -> None:
-        self.currentState = self.queue[0]
+        self.currentAnimation = self.queue[0]
         self.queue.pop(0)
         self.seed = random.randint(1,100)
+        
+    def close(self) -> None:
+        pass
     
 class Main():
     def __init__(self) -> None:
@@ -76,7 +100,7 @@ class Main():
         
         #Animation Frames
         self.airplane : list = self.loadFrames("airplane")
-        self.idle : list = self.loadFrames("idle")
+        self.idle1 : list = self.loadFrames("idle1")
         self.bikeEntrance : list = self.loadFrames("bike_entrance")
         self.bikeExit : list = self.loadFrames("bike_exit")
         
@@ -122,7 +146,7 @@ class Main():
         self.title.bind("<B1-Motion>", self.moveWindow)
         
 
-        self.root.after(80, self.playAnimation)
+        self.root.after(10, self.playAnimation)
         self.root.mainloop()
         
     def loadFrames(self,ani : str) -> list:
@@ -138,10 +162,10 @@ class Main():
     
     def playAnimation(self):
         #switches animation based on current state
-        match self.stateMachine.getCurrentState():
+        match self.stateMachine.getCurrentAnimation():
             case "idle1":  
-                self.clippy.configure(image=self.idle[self.stateMachine.getCurrentFrame()])
-                self.stateMachine.incrementFrame(len(self.idle))
+                self.clippy.configure(image=self.idle1[self.stateMachine.getCurrentFrame()])
+                self.stateMachine.incrementFrame(len(self.idle1))
             case "airplane":   
                 self.clippy.configure(image=self.airplane[self.stateMachine.getCurrentFrame()])
                 self.stateMachine.incrementFrame(len(self.airplane))
