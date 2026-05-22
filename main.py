@@ -5,10 +5,12 @@ from tkinter import *
 from pathlib import Path
 
 class State():
-    def __init__(self, name : str, nextState : str = "idle1", repeat : int = 0) -> None:
-        self.name : str = name
+    def __init__(self, name : str, nextState : str = "", repeat : int = 0, sfx : str = "") -> None:
+        self.name = name
+        self.soundsDir : str = ".//sounds//"
         self.nextState : type[State] = nextState
         self.repeat : int = repeat
+        self.sfx = sfx
     
     def getName(self) -> str:
         return self.name
@@ -19,18 +21,21 @@ class State():
     def getRepeats(self) -> int:
         return self.repeat
     
-    def exit(self):
-        pass
-
+    def playSound(self):
+        soundThread = threading.Thread(target=playsound,
+                                       args=(f"{self.soundsDir}{self.sfx}.mp3","start"),
+                                       daemon=True)
+        soundThread.start()
+    
 class StateMachine():
     def __init__(self):
-        self.states : dict = {} # figure this jargon out
-        
-        self.soundsDir : str = ".//sounds//"
+        self.states : dict = {"bike_entrance" : State("bike_entrance", "bike_exit", 0, "start"),
+                              "bike_exit" : State("bike_exit", "", 0, "")} # figure this jargon out
         
         self.seed : int = random.randint(1,100)
-        self.queue : list = ["idle1", "bike_exit"]
+        self.animationQueue : list = ["idle1", "bike_exit"]
         
+        self.stateQueue : list = []
         self.currentState = None
         
         self.currentAnimation : str = "bike_entrance"
@@ -38,11 +43,6 @@ class StateMachine():
         self.repeat : int = 0
         
         self.currentFrame = 0
-        
-        startThread = threading.Thread(target=playsound,
-                                       args=(f"{self.soundsDir}start.mp3",),
-                                       daemon=True)
-        startThread.start()
 
         updateThread = threading.Thread(target=self.update, daemon=True)
         updateThread.start()
@@ -52,11 +52,10 @@ class StateMachine():
     
     def update(self) -> None:
         while True:
-            if len(self.queue) != 0 and self.animationFinished:
+            if len(self.animationQueue) != 0 and self.animationFinished and self.repeat == 0:
                 self.animationFinished = False
                 self.changeState()
             time.sleep(0.1)
-        
     
     def getCurrentAnimation(self) -> str:
         return self.currentAnimation
@@ -78,8 +77,8 @@ class StateMachine():
         pass
     
     def changeState(self) -> None:
-        self.currentAnimation = self.queue[0]
-        self.queue.pop(0)
+        self.currentAnimation = self.animationQueue[0]
+        self.animationQueue.pop(0)
         self.seed = random.randint(1,100)
         
     def close(self) -> None:
