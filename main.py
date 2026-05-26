@@ -1,64 +1,40 @@
-import tkinter as tk, threading, random, time
-from typing import Type
+import tkinter as tk, threading, time
 from playsound3 import playsound
 from tkinter import *
 from pathlib import Path
 
 class State():
-    def __init__(self, name : str, nextState : str = "", repeat : int = 0, sfx : str = "") -> None:
-        self.name = name
+    def __init__(self, nextState : str = "", repeat : int = 0, sfx : str = "") -> None:
         self.soundsDir : str = ".//sounds//"
-        self.nextState : type[State] = nextState
+        self.nextState : str = nextState
         self.repeat : int = repeat
         self.sfx = sfx
     
-    def getName(self) -> str:
-        return self.name
-        
-    def getNextState(self):
-        return self.nextState
-    
-    def getRepeats(self) -> int:
-        return self.repeat
-    
     def playSound(self):
         soundThread = threading.Thread(target=playsound,
-                                       args=(f"{self.soundsDir}{self.sfx}.mp3","start"),
+                                       args=(f"{self.soundsDir}{self.sfx}.mp3",),
                                        daemon=True)
         soundThread.start()
     
 class StateMachine():
     def __init__(self):
-        self.states : dict = {"bike_entrance" : State("bike_entrance", "bike_exit", 0, "start"),
-                              "bike_exit" : State("bike_exit", "", 0, "")} # figure this jargon out
+        self.states : dict = {
+            "bike_entrance" : State("idle2",sfx="start"),
+            "bike_exit" : State(nextState="bike_entrance"),
+            "idle2" : State(nextState="bike_exit")#repeat= -1) 
+            }
         
-        self.seed : int = random.randint(1,100)
-        self.animationQueue : list = ["idle1", "bike_exit"]
+        self.StateQueue : list = []
         
-        self.stateQueue : list = []
-        self.currentState = None
         
-        self.currentAnimation : str = "bike_entrance"
+        self.currentState : str = "bike_entrance"
         self.animationFinished : bool = False
         self.repeat : int = 0
         
         self.currentFrame = 0
-
-        updateThread = threading.Thread(target=self.update, daemon=True)
-        updateThread.start()
         
         # add task where you have to feed him txt files on your pc
     # add state queue
-    
-    def update(self) -> None:
-        while True:
-            if len(self.animationQueue) != 0 and self.animationFinished and self.repeat == 0:
-                self.animationFinished = False
-                self.changeState()
-            time.sleep(0.1)
-    
-    def getCurrentAnimation(self) -> str:
-        return self.currentAnimation
     
     def incrementFrame(self, maxFrames) -> None:
         if self.currentFrame >= maxFrames - 1:
@@ -67,28 +43,19 @@ class StateMachine():
         else:
             self.currentFrame += 1
     
-    def getCurrentFrame(self) -> int:
-        return self.currentFrame
-    
-    def openApp(self):
-        pass
-    
-    def newWindow(self):
-        pass
-    
     def changeState(self) -> None:
-        self.currentAnimation = self.animationQueue[0]
-        self.animationQueue.pop(0)
-        self.seed = random.randint(1,100)
+        self.currentState = self.StateQueue[0]
+        if self.states[self.currentState].nextState != "":
+            self.StateQueue.append(self.states[self.currentState].nextState)
+        if self.states[self.currentState].sfx != "":
+            self.states[self.currentState].playSound()
+        self.StateQueue.pop(0)
         
-    def close(self) -> None:
-        pass
-    
 class Main():
     def __init__(self) -> None:
-        self.root : Type[tk.TK] = tk.Tk()
+        self.root = tk.Tk()
         
-        self.stateMachine : type[StateMachine] = StateMachine()
+        self.stateMachine = StateMachine()
         
         self.framesDir : str = ".//frames//"
         
@@ -98,10 +65,14 @@ class Main():
         borderColor : str = "#2060dd"
         
         #Animation Frames
-        self.airplane : list = self.loadFrames("airplane")
-        self.idle1 : list = self.loadFrames("idle1")
-        self.bikeEntrance : list = self.loadFrames("bike_entrance")
-        self.bikeExit : list = self.loadFrames("bike_exit")
+        self.animationFrames : dict = {
+        "airplane" : self.loadFrames("airplane"),
+        "idle1" : self.loadFrames("idle1"),
+        "bike_entrance" : self.loadFrames("bike_entrance"),
+        "bike_exit" : self.loadFrames("bike_exit"),
+        "idle2" : self.loadFrames("idle2")
+        }
+        
         
         #Root window attributes
         self.root.overrideredirect(True)
@@ -135,7 +106,7 @@ class Main():
         self.closeButton.grid(row=0, column=1, padx=3, pady=2, sticky="e")
         
         #clippy :3
-        self.clippy : Type[tk.Label] = tk.Label(self.window, image=self.airplane[0], bg=bgColor)
+        self.clippy = tk.Label(self.window, bg=bgColor)
         self.clippy.grid(row=1, column=0, sticky="nsew")
         
         #Dragging functionality
@@ -144,13 +115,14 @@ class Main():
         self.title.bind("<Button-1>", self.startMove)
         self.title.bind("<B1-Motion>", self.moveWindow)
         
-
+        self.stateMachine.states["bike_entrance"].playSound()
+        
         self.root.after(10, self.playAnimation)
         self.root.mainloop()
         
     def loadFrames(self,ani : str) -> list:
         #loads all frames in their respective directories
-        path : Path = Path(self.framesDir + ani)
+        path = Path(self.framesDir + ani)
         
         frames : list = []
 
@@ -161,19 +133,18 @@ class Main():
     
     def playAnimation(self):
         #switches animation based on current state
-        match self.stateMachine.getCurrentAnimation():
-            case "idle1":  
-                self.clippy.configure(image=self.idle1[self.stateMachine.getCurrentFrame()])
-                self.stateMachine.incrementFrame(len(self.idle1))
-            case "airplane":   
-                self.clippy.configure(image=self.airplane[self.stateMachine.getCurrentFrame()])
-                self.stateMachine.incrementFrame(len(self.airplane))
-            case "bike_entrance":
-                self.clippy.configure(image=self.bikeEntrance[self.stateMachine.getCurrentFrame()])
-                self.stateMachine.incrementFrame(len(self.bikeEntrance))
-            case "bike_exit":
-                self.clippy.configure(image=self.bikeExit[self.stateMachine.getCurrentFrame()])
-                self.stateMachine.incrementFrame(len(self.bikeExit))
+        currentState : str = self.stateMachine.currentState
+        states : dict = self.stateMachine.states
+        
+        if len(self.stateMachine.StateQueue) == 0 and states[currentState].nextState != "":
+            self.stateMachine.StateQueue.append(states[currentState].nextState)
+            
+        if len(self.stateMachine.StateQueue) != 0 and self.stateMachine.animationFinished and self.stateMachine.repeat <= 0:
+            self.stateMachine.animationFinished = False
+            self.stateMachine.changeState()
+        
+        self.clippy.configure(image=self.animationFrames[self.stateMachine.currentState][self.stateMachine.currentFrame])
+        self.stateMachine.incrementFrame(len(self.animationFrames[self.stateMachine.currentState]))
         
         self.root.after(120, self.playAnimation)
     
@@ -186,7 +157,6 @@ class Main():
         x = event.x_root - self.root.x
         y = event.y_root - self.root.y
         self.root.geometry(f"+{x}+{y}")
-      
 
 if __name__ == "__main__":
     Main()
