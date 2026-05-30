@@ -1,10 +1,78 @@
-import tkinter as tk, threading, time
+import tkinter as tk, threading, time, random, subprocess, getpass
 from playsound3 import playsound
 from tkinter import *
 from pathlib import Path
 
+class popupWindow():
+    def __init__(self, title : str, msg : str, sfx : str):
+        self.root = Toplevel()
+        
+        self.soundsDir : str = ".//sounds//"
+        self.sfx = sfx
+        
+        self.screen_width = self.root.winfo_screenwidth()
+        self.screen_height = self.root.winfo_screenheight()
+        
+        self.root.geometry(f"+{self.screen_width//random.randint(2,4)}+{self.screen_height//random.randint(2,4)}")
+        self.root.overrideredirect(True)
+        
+        #XP colors
+        bgColor : str = "#edead9"
+        titleColor : str = "#2060dd"
+        borderColor : str = "#2060dd"
+        closeColor : str = "#D9544F"
+        
+        self.border = tk.Frame(self.root, bg=borderColor, bd=2)
+        self.border.grid(row=0, column=0, sticky="nsew")
+        self.border.grid_rowconfigure(0, weight=1)
+        self.border.grid_columnconfigure(0, weight=1)  
+        
+        self.window = tk.Frame(self.border, bg=bgColor)
+        self.window.grid(row=0, column=0, sticky="nsew", padx=2, pady=2)
+        self.window.grid_rowconfigure(1, weight=1)
+        self.window.grid_columnconfigure(0, weight=1)
+
+        self.titleBar = tk.Frame(self.window, bg=titleColor, height=28)
+        self.titleBar.grid(row=0, column=0, sticky="ew")
+        self.titleBar.grid_columnconfigure(0, weight=1)
+        
+        self.title = tk.Label(self.titleBar, text=title, bg=titleColor, fg="white",font=("Tahoma", 9, "bold"))
+        self.title.grid(row=0, column=0, sticky="w", padx=8)
+        
+        self.closeImage = tk.PhotoImage(file=".//icons//Exit.png")
+        self.closeButton = tk.Button(self.titleBar, image=self.closeImage, command=self.root.destroy, bg=closeColor, fg="white", bd=0, relief="solid", font=("Tahoma", 8, "bold"), width= 22, height= 22)
+        self.closeButton.grid(row=0, column=1, padx=3, pady=2, sticky="e")
+        
+        self.okButton = tk.Button(self.window, text= "Ok", font=("Tahoma", 8), width= 6,bg= bgColor,fg= "#928d8b", relief="raised", bd= 2, command=self.root.destroy)
+        self.okButton.grid(row= 2, column= 0, sticky="s",pady=8)
+        
+        self.msg = tk.Label(self.window, text=msg, bg=bgColor, fg="black", font=("Trebuchet", 9), anchor="w", justify="left")
+        self.msg.grid(row=1, column=0, sticky="w", padx=8)
+        
+        self.titleBar.bind("<Button-1>", self.startMove)
+        self.titleBar.bind("<B1-Motion>", self.moveWindow)
+        self.title.bind("<Button-1>", self.startMove)
+        self.title.bind("<B1-Motion>", self.moveWindow)
+        
+        self.playSound()
+            
+    def startMove(self, event) -> None:
+        self.root.x = event.x
+        self.root.y = event.y
+
+    def moveWindow(self, event) -> None:
+        x = event.x_root - self.root.x
+        y = event.y_root - self.root.y
+        self.root.geometry(f"+{x}+{y}")    
+
+    def playSound(self):
+        soundThread = threading.Thread(target=playsound,
+                                       args=(f"{self.soundsDir}{self.sfx}.mp3",),
+                                       daemon=True)
+        soundThread.start()
+    
 class State():
-    def __init__(self, nextState : str = "", repeat : int = 0, sfx : str = "") -> None:
+    def __init__(self, nextState : str = "", repeat : int = random.randint(20,35), sfx : str = "") -> None:
         self.soundsDir : str = ".//sounds//"
         self.nextState : str = nextState
         self.repeat : int = repeat
@@ -19,13 +87,15 @@ class State():
 class StateMachine():
     def __init__(self):
         self.states : dict = {
-            "bike_entrance" : State("idle2",sfx="start"),
-            "bike_exit" : State(nextState="bike_entrance"),
-            "idle2" : State(nextState="bike_exit")#repeat= -1) 
+            "bike_entrance" : State("idle2",sfx="start",repeat=0),
+            "bike_exit" : State(repeat=0),
+            "idle2" : State(), 
+            "music" : State(repeat=0, nextState= "music_playing"),
+            "music_playing" : State(repeat=3, nextState="music_ending"),
+            "music_ending" : State(repeat=0, nextState="idle2")
             }
         
         self.StateQueue : list = []
-        
         
         self.currentState : str = "bike_entrance"
         self.animationFinished : bool = False
@@ -58,11 +128,14 @@ class Main():
         self.stateMachine = StateMachine()
         
         self.framesDir : str = ".//frames//"
+        self.magicNumber : int = random.randint(0,100)
+        
         
         #XP colors
         bgColor : str = "#edead9"
         titleColor : str = "#2060dd"
         borderColor : str = "#2060dd"
+        closeColor : str = "#D9544F"
         
         #Animation Frames
         self.animationFrames : dict = {
@@ -70,27 +143,30 @@ class Main():
         "idle1" : self.loadFrames("idle1"),
         "bike_entrance" : self.loadFrames("bike_entrance"),
         "bike_exit" : self.loadFrames("bike_exit"),
-        "idle2" : self.loadFrames("idle2")
+        "idle2" : self.loadFrames("idle2"),
+        "music" : self.loadFrames("music"),
+        "music_playing" : self.loadFrames("music_playing"),
+        "music_ending" : self.loadFrames("music_ending")
         }
-        
         
         #Root window attributes
         self.root.overrideredirect(True)
         self.root.attributes('-topmost', True)
-        self.root.geometry("150x180")
         
+        self.screen_width = self.root.winfo_screenwidth()
+        self.screen_height = self.root.winfo_screenheight()
+        self.root.geometry(f"150x180+{int(self.screen_width - self.screen_width * 0.2)}+{int(self.screen_height - self.screen_height * 0.8)}")
+
         self.root.grid_rowconfigure(0, weight=1)
         self.root.grid_columnconfigure(0, weight=1)
 
-        #XP Elements
+        #root XP Elements
         self.border = tk.Frame(self.root, bg=borderColor, bd=2)
-        self.border.pack(fill="both", expand=True)
         self.border.grid(row=0, column=0, sticky="nsew")
         self.border.grid_rowconfigure(0, weight=1)
         self.border.grid_columnconfigure(0, weight=1)  
         
         self.window = tk.Frame(self.border, bg=bgColor)
-        self.window.pack(fill="both", expand=True, padx=2, pady=2)
         self.window.grid(row=0, column=0, sticky="nsew", padx=2, pady=2)
         self.window.grid_rowconfigure(1, weight=1)
         self.window.grid_columnconfigure(0, weight=1)
@@ -102,12 +178,18 @@ class Main():
         self.title = tk.Label(self.titleBar, text="MsXP - Clippy", bg=titleColor, fg="white",font=("Tahoma", 9, "bold"))
         self.title.grid(row=0, column=0, sticky="w", padx=8)
         
-        self.closeButton = tk.Button(self.titleBar, text="X", command=self.root.destroy, bg="#D9544F", fg="white", bd=1, relief="raised", font=("Tahoma", 8, "bold"), width=3)
+        self.closeImage = tk.PhotoImage(file=".//icons//Exit.png")
+        self.closeButton = tk.Button(self.titleBar, image=self.closeImage, command=self.close, bg=closeColor, fg="white", bd=0, relief="solid", font=("Tahoma", 8, "bold"), width= 22, height= 22)
         self.closeButton.grid(row=0, column=1, padx=3, pady=2, sticky="e")
+        
+        #context menu
+        self.contextMenu = Menu(self.root, tearoff=0)
+        self.contextMenu.add_command(label="Open Spotify...", command=self.openSpotify, font=("Tahoma", 9))
         
         #clippy :3
         self.clippy = tk.Label(self.window, bg=bgColor)
         self.clippy.grid(row=1, column=0, sticky="nsew")
+        self.clippy.bind("<Button-3>", self.openContextMenu)
         
         #Dragging functionality
         self.titleBar.bind("<Button-1>", self.startMove)
@@ -115,8 +197,7 @@ class Main():
         self.title.bind("<Button-1>", self.startMove)
         self.title.bind("<B1-Motion>", self.moveWindow)
         
-        self.stateMachine.states["bike_entrance"].playSound()
-        
+        self.root.after(10, self.stateMachine.states["bike_entrance"].playSound)
         self.root.after(10, self.playAnimation)
         self.root.mainloop()
         
@@ -131,10 +212,14 @@ class Main():
 
         return frames
     
-    def playAnimation(self):
+    def playAnimation(self) -> None:
         #switches animation based on current state
         currentState : str = self.stateMachine.currentState
         states : dict = self.stateMachine.states
+        
+        if currentState == "bike_exit" and self.stateMachine.animationFinished:
+            self.root.destroy()
+            return None
         
         if len(self.stateMachine.StateQueue) == 0 and states[currentState].nextState != "":
             self.stateMachine.StateQueue.append(states[currentState].nextState)
@@ -148,6 +233,33 @@ class Main():
         
         self.root.after(120, self.playAnimation)
     
+    def close(self) -> None:
+        #when the x button is pressed, this function calls the exit state then closes the program
+        self.closeButton.configure(state="disabled")
+        self.clippy.unbind("<Button-3>")
+        self.stateMachine.StateQueue[:] = []
+        self.stateMachine.currentState = "bike_exit"
+        self.stateMachine.currentFrame = 0
+        self.stateMachine.animationFinished = False
+    
+    def openSpotify(self) -> None:
+        user = getpass.getuser()
+        path = f"C:\\Users\\{user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
+        print(path)
+        try:
+            process = subprocess.Popen(path)
+        except FileNotFoundError:
+            self.openError("Spotify wasn't found at install location.")
+        except Exception as e:
+            self.openError(str(e))
+        self.stateMachine.StateQueue[:] = []
+        self.stateMachine.currentState = "music"
+        self.stateMachine.currentFrame = 0
+        self.stateMachine.animationFinished = False
+    
+    def openError(self,msg = "") -> None:
+        self.error = popupWindow("Error",msg, "error")
+    
     #draggability functionality    
     def startMove(self, event) -> None:
         self.root.x = event.x
@@ -157,6 +269,13 @@ class Main():
         x = event.x_root - self.root.x
         y = event.y_root - self.root.y
         self.root.geometry(f"+{x}+{y}")
+    
+    #context menu functionality
+    def openContextMenu(self, event) -> None:
+        try:
+            self.contextMenu.tk_popup(event.x_root, event.y_root)
+        finally:
+            self.contextMenu.grab_release()
 
 if __name__ == "__main__":
     Main()
