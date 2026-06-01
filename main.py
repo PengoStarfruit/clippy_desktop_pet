@@ -72,7 +72,7 @@ class popupWindow():
         soundThread.start()
     
 class State():
-    def __init__(self, nextState : str = "", repeat : int = random.randint(20,35), sfx : str = "") -> None:
+    def __init__(self, nextState : str = "", repeat : int = random.randint(3,5), sfx : str = "") -> None:
         self.soundsDir : str = ".//sounds//"
         self.nextState : str = nextState
         self.repeat : int = repeat
@@ -91,8 +91,10 @@ class StateMachine():
             "bike_exit" : State(repeat=0),
             "idle2" : State(), 
             "music" : State(repeat=0, nextState= "music_playing"),
-            "music_playing" : State(repeat=3, nextState="music_ending"),
-            "music_ending" : State(repeat=0, nextState="idle2")
+            "music_playing" : State(repeat=0, nextState="music_ending"),
+            "music_ending" : State(repeat=0, nextState="idle2"),
+            "airplane" : State(),
+            "eepy" : State(repeat = 3, nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -104,19 +106,22 @@ class StateMachine():
         self.currentFrame = 0
         
         # add task where you have to feed him txt files on your pc
-    # add state queue
     
     def incrementFrame(self, maxFrames) -> None:
         if self.currentFrame >= maxFrames - 1:
             self.animationFinished = True
             self.currentFrame = 0
+            self.repeat += 1
         else:
             self.currentFrame += 1
     
     def changeState(self) -> None:
         self.currentState = self.StateQueue[0]
+        self.animationFinished = False
+        self.repeat = 0
         if self.states[self.currentState].nextState != "":
             self.StateQueue.append(self.states[self.currentState].nextState)
+            
         if self.states[self.currentState].sfx != "":
             self.states[self.currentState].playSound()
         self.StateQueue.pop(0)
@@ -146,7 +151,8 @@ class Main():
         "idle2" : self.loadFrames("idle2"),
         "music" : self.loadFrames("music"),
         "music_playing" : self.loadFrames("music_playing"),
-        "music_ending" : self.loadFrames("music_ending")
+        "music_ending" : self.loadFrames("music_ending"),
+        "eepy" : self.loadFrames("eepy")
         }
         
         #Root window attributes
@@ -216,15 +222,21 @@ class Main():
         #switches animation based on current state
         currentState : str = self.stateMachine.currentState
         states : dict = self.stateMachine.states
+        repeat : int = self.stateMachine.repeat
         
         if currentState == "bike_exit" and self.stateMachine.animationFinished:
             self.root.destroy()
             return None
         
+        if currentState == "idle2" and repeat == states["idle2"].repeat and self.stateMachine.animationFinished:
+            self.stateMachine.states["idle2"].repeat = random.randint(3,5)
+            self.stateMachine.StateQueue.append("eepy")
+            self.stateMachine.changeState()
+        
         if len(self.stateMachine.StateQueue) == 0 and states[currentState].nextState != "":
             self.stateMachine.StateQueue.append(states[currentState].nextState)
             
-        if len(self.stateMachine.StateQueue) != 0 and self.stateMachine.animationFinished and self.stateMachine.repeat <= 0:
+        if len(self.stateMachine.StateQueue) != 0 and self.stateMachine.animationFinished and repeat >= states[currentState].repeat:
             self.stateMachine.animationFinished = False
             self.stateMachine.changeState()
         
@@ -245,7 +257,6 @@ class Main():
     def openSpotify(self) -> None:
         user = getpass.getuser()
         path = f"C:\\Users\\{user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
-        print(path)
         try:
             process = subprocess.Popen(path)
         except FileNotFoundError:
