@@ -94,7 +94,9 @@ class StateMachine():
             "music_playing" : State(repeat=0, nextState="music_ending"),
             "music_ending" : State(repeat=0, nextState="idle2"),
             "airplane" : State(),
-            "eepy" : State(repeat = 0, nextState="idle2")
+            "eepy" : State(repeat = 0, nextState="idle2"),
+            "check" : State(repeat=0, nextState="check_reverse"),
+            "check_reverse" : State(repeat=0, nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -153,7 +155,9 @@ class Main():
         "music" : self.loadFrames("music"),
         "music_playing" : self.loadFrames("music_playing"),
         "music_ending" : self.loadFrames("music_ending"),
-        "eepy" : self.loadFrames("eepy")
+        "eepy" : self.loadFrames("eepy"),
+        "check" : self.loadFrames("check"),
+        "check_reverse" : self.loadFrames("check_reverse")
         }
         
         #Root window attributes
@@ -278,7 +282,7 @@ class Main():
         except Exception as e:
             self.openError(str(e))
         self.stateMachine.StateQueue[:] = []
-        self.stateMachine.currentState = "music"
+        self.stateMachine.currentState = "check"
         self.stateMachine.currentFrame = 0
         self.stateMachine.animationFinished = False
     
