@@ -137,7 +137,7 @@ class Main():
         self.framesDir : str = ".//frames//"
         self.txtDir : str = ".//txt//"
         self.magicNumber : int = random.randint(0,100)
-        
+        self.user = getpass.getuser()
         
         #XP colors
         bgColor : str = "#edead9"
@@ -261,8 +261,7 @@ class Main():
         self.stateMachine.animationFinished = False
     
     def openSpotify(self) -> None:
-        user = getpass.getuser()
-        path = f"C:\\Users\\{user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
+        path = f"C:\\Users\\{self.user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
         try:
             process = subprocess.Popen(path)
         except FileNotFoundError:
