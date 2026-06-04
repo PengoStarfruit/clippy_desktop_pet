@@ -94,7 +94,7 @@ class StateMachine():
             "music_playing" : State(repeat=0, nextState="music_ending"),
             "music_ending" : State(repeat=0, nextState="idle2"),
             "airplane" : State(),
-            "eepy" : State(repeat = 3, nextState="idle2")
+            "eepy" : State(repeat = 0, nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -133,6 +133,7 @@ class Main():
         self.stateMachine = StateMachine()
         
         self.framesDir : str = ".//frames//"
+        self.txtDir : str = ".//txt//"
         self.magicNumber : int = random.randint(0,100)
         
         
@@ -191,6 +192,7 @@ class Main():
         #context menu
         self.contextMenu = Menu(self.root, tearoff=0)
         self.contextMenu.add_command(label="Open Spotify...", command=self.openSpotify, font=("Tahoma", 9))
+        self.contextMenu.add_command(label="Credits", command=self.openCredits, font=("Tahoma", 9))
         
         #clippy :3
         self.clippy = tk.Label(self.window, bg=bgColor)
@@ -261,6 +263,18 @@ class Main():
             process = subprocess.Popen(path)
         except FileNotFoundError:
             self.openError("Spotify wasn't found at install location.")
+        except Exception as e:
+            self.openError(str(e))
+        self.stateMachine.StateQueue[:] = []
+        self.stateMachine.currentState = "music"
+        self.stateMachine.currentFrame = 0
+        self.stateMachine.animationFinished = False
+        
+    def openCredits(self) -> None:
+        try:
+            process = subprocess.Popen(["notepad.exe", self.txtDir + "credits.txt"])
+        except FileNotFoundError:
+            self.openError("credits.txt not found.")
         except Exception as e:
             self.openError(str(e))
         self.stateMachine.StateQueue[:] = []
