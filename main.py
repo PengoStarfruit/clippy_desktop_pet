@@ -99,7 +99,9 @@ class StateMachine():
             "check" : State(repeat=0, nextState="check_reverse", speed=80),
             "check_reverse" : State(repeat=0, nextState="idle2", speed=80),
             "shrink" : State(repeat = 0, nextState="idle2"),
-            "notes" : State(repeat = 0, nextState="idle2")
+            "notes" : State(repeat = 0, nextState="idle2"),
+            "airplane" : State(repeat = 0, nextState="idle2"),
+            "alert" : State(repeat=0, nextState="idle2", speed= 80)
             }
         
         self.StateQueue : list = []
@@ -162,7 +164,8 @@ class Main():
         "check" : self.loadFrames("check"),
         "check_reverse" : self.loadFrames("check_reverse"),
         "shrink" : self.loadFrames("shrink"),
-        "notes" : self.loadFrames("notes")
+        "notes" : self.loadFrames("notes"),
+        "alert" : self.loadFrames("alert")
         }
         
         #Root window attributes
@@ -249,6 +252,8 @@ class Main():
                 self.stateMachine.StateQueue.append("shrink")
             elif self.magicNumber >= 80 and self.magicNumber < 99:
                 self.stateMachine.StateQueue.append("notes")
+            elif self.magicNumber >= 70 and self.magicNumber < 80:
+                self.stateMachine.StateQueue.append("airplane")
             else:
                 self.stateMachine.StateQueue.append("eepy")
             self.magicNumber : int = random.randint(0,100)
@@ -277,24 +282,24 @@ class Main():
     
     def openSpotify(self) -> None:
         path = f"C:\\Users\\{self.user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
+        failed : bool = False
         try:
             process = subprocess.Popen(path)
         except FileNotFoundError:
             self.openError("Spotify wasn't found at install location.")
+            failed = True
         except Exception as e:
             self.openError(str(e))
         self.stateMachine.StateQueue[:] = []
-        self.stateMachine.currentState = "music"
+        if failed:
+            self.stateMachine.currentState = "alert"
+        else:
+            self.stateMachine.currentState = "music"
         self.stateMachine.currentFrame = 0
         self.stateMachine.animationFinished = False
-        
+            
     def openCredits(self) -> None:
-        try:
-            process = subprocess.Popen(["notepad.exe", self.txtDir + "credits.txt"])
-        except FileNotFoundError:
-            self.openError("credits.txt not found.")
-        except Exception as e:
-            self.openError(str(e))
+        process = subprocess.Popen(["notepad.exe", self.txtDir + "credits.txt"])
         self.stateMachine.StateQueue[:] = []
         self.stateMachine.currentState = "check"
         self.stateMachine.currentFrame = 0
