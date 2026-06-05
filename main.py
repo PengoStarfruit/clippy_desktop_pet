@@ -72,10 +72,11 @@ class popupWindow():
         soundThread.start()
     
 class State():
-    def __init__(self, nextState : str = "", repeat : int = random.randint(3,5), sfx : str = "") -> None:
+    def __init__(self, nextState : str = "", repeat : int = random.randint(3,5), sfx : str = "", speed : int = 120) -> None:
         self.soundsDir : str = ".//sounds//"
         self.nextState : str = nextState
         self.repeat : int = repeat
+        self.speed : int = speed
         self.sfx = sfx
     
     def playSound(self):
@@ -95,8 +96,10 @@ class StateMachine():
             "music_ending" : State(repeat=0, nextState="idle2"),
             "airplane" : State(),
             "eepy" : State(repeat = 0, nextState="idle2"),
-            "check" : State(repeat=0, nextState="check_reverse"),
-            "check_reverse" : State(repeat=0, nextState="idle2")
+            "check" : State(repeat=0, nextState="check_reverse", speed=80),
+            "check_reverse" : State(repeat=0, nextState="idle2", speed=80),
+            "shrink" : State(repeat = 0, nextState="idle2"),
+            "notes" : State(repeat = 0, nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -157,7 +160,9 @@ class Main():
         "music_ending" : self.loadFrames("music_ending"),
         "eepy" : self.loadFrames("eepy"),
         "check" : self.loadFrames("check"),
-        "check_reverse" : self.loadFrames("check_reverse")
+        "check_reverse" : self.loadFrames("check_reverse"),
+        "shrink" : self.loadFrames("shrink"),
+        "notes" : self.loadFrames("notes")
         }
         
         #Root window attributes
@@ -229,14 +234,24 @@ class Main():
         currentState : str = self.stateMachine.currentState
         states : dict = self.stateMachine.states
         repeat : int = self.stateMachine.repeat
+        speed : int = states[currentState].speed
         
         if currentState == "bike_exit" and self.stateMachine.animationFinished:
             self.root.destroy()
             return None
         
+        if currentState == "notes" and self.stateMachine.animationFinished:
+            self.openNotes()
+        
         if currentState == "idle2" and repeat == states["idle2"].repeat and self.stateMachine.animationFinished:
             self.stateMachine.states["idle2"].repeat = random.randint(3,5)
-            self.stateMachine.StateQueue.append("eepy")
+            if self.magicNumber >= 99:
+                self.stateMachine.StateQueue.append("shrink")
+            elif self.magicNumber >= 80 and self.magicNumber < 99:
+                self.stateMachine.StateQueue.append("notes")
+            else:
+                self.stateMachine.StateQueue.append("eepy")
+            self.magicNumber : int = random.randint(0,100)
             self.stateMachine.changeState()
         
         if len(self.stateMachine.StateQueue) == 0 and states[currentState].nextState != "":
@@ -249,7 +264,7 @@ class Main():
         self.clippy.configure(image=self.animationFrames[self.stateMachine.currentState][self.stateMachine.currentFrame])
         self.stateMachine.incrementFrame(len(self.animationFrames[self.stateMachine.currentState]))
         
-        self.root.after(120, self.playAnimation)
+        self.root.after(speed, self.playAnimation)
     
     def close(self) -> None:
         #when the x button is pressed, this function calls the exit state then closes the program
@@ -284,6 +299,10 @@ class Main():
         self.stateMachine.currentState = "check"
         self.stateMachine.currentFrame = 0
         self.stateMachine.animationFinished = False
+    
+    def openNotes(self) -> None:
+        notes : list = ["hungry","meow"]
+        process = subprocess.Popen(["notepad.exe", self.txtDir + notes[random.randint(0,1)] + ".txt"])
     
     def openError(self,msg = "") -> None:
         self.error = popupWindow("Error",msg, "error")
