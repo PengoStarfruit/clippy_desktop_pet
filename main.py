@@ -1,4 +1,4 @@
-import tkinter as tk, threading, time, random, subprocess, getpass
+import tkinter as tk, threading, random, subprocess, getpass
 from playsound3 import playsound
 from tkinter import *
 from pathlib import Path
@@ -100,7 +100,7 @@ class StateMachine():
             "check_reverse" : State(repeat=0, nextState="idle2", speed=80),
             "shrink" : State(repeat = 0, nextState="idle2"),
             "notes" : State(repeat = 0, nextState="idle2"),
-            "airplane" : State(repeat = 0, nextState="idle2"),
+            "airplane" : State(repeat = 0),
             "alert" : State(repeat=0, nextState="idle2", speed= 80)
             }
         
@@ -239,7 +239,7 @@ class Main():
         repeat : int = self.stateMachine.repeat
         speed : int = states[currentState].speed
         
-        if currentState == "bike_exit" and self.stateMachine.animationFinished:
+        if (currentState == "bike_exit" or currentState == "airplane") and self.stateMachine.animationFinished:
             self.root.destroy()
             return None
         
@@ -276,7 +276,10 @@ class Main():
         self.closeButton.configure(state="disabled")
         self.clippy.unbind("<Button-3>")
         self.stateMachine.StateQueue[:] = []
-        self.stateMachine.currentState = "bike_exit"
+        if random.randint(0,1):
+            self.stateMachine.currentState = "bike_exit"
+        else:
+            self.stateMachine.currentState = "airplane"
         self.stateMachine.currentFrame = 0
         self.stateMachine.animationFinished = False
     
@@ -307,7 +310,7 @@ class Main():
     
     def openNotes(self) -> None:
         notes : list = ["hungry","meow"]
-        process = subprocess.Popen(["notepad.exe", self.txtDir + notes[random.randint(0,1)] + ".txt"])
+        process = subprocess.Popen(["notepad.exe", self.txtDir + notes[random.randint(0,len(notes)-1)] + ".txt"])
     
     def openError(self,msg = "") -> None:
         self.error = popupWindow("Error",msg, "error")
