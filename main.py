@@ -110,7 +110,9 @@ class StateMachine():
             "tornado" : State(repeat = 0),
             "rest" : State(repeat = 0, nextState="rest_reverse"),
             "rest_reverse" : State(repeat=0,nextState="idle2"),
-            "search" : State(repeat = 0, nextState="idle2")
+            "search" : State(repeat = 0, nextState="idle2"),
+            "print" : State(repeat = 0, nextState="print_reverse"),
+            "print_reverse" : State(repeat = 0, nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -183,7 +185,9 @@ class Main():
         "tornado" : self.loadFrames("tornado"),
         "rest" : self.loadFrames("rest"),
         "rest_reverse" : self.loadFrames("rest_reverse"),
-        "search" : self.loadFrames("search")
+        "search" : self.loadFrames("search"),
+        "print" : self.loadFrames("print"),
+        "print_reverse" : self.loadFrames("print_reverse")
         }
         
         #Root window attributes
@@ -222,8 +226,9 @@ class Main():
         #context menu
         self.contextMenu = Menu(self.root, tearoff=0)
         self.contextMenu.add_command(label="Open Spotify...", command=self.openSpotify, font=("Tahoma", 9))
-        self.contextMenu.add_command(label="Credits", command=self.openCredits, font=("Tahoma", 9))
+        self.contextMenu.add_command(label="Open Credits...", command=self.openCredits, font=("Tahoma", 9))
         self.contextMenu.add_command(label="Feed...", command=self.Eat, font=("Tahoma", 9))
+        self.contextMenu.add_command(label="Print Clippy...", command=self.Print, font=("Tahoma", 9))
         
         #clippy :3
         self.clippy = tk.Label(self.window, bg=bgColor)
@@ -354,6 +359,12 @@ class Main():
     def Eat(self):
         self.stateMachine.StateQueue[:] = []
         self.stateMachine.currentState = "search"
+        self.stateMachine.currentFrame = 0
+        self.stateMachine.animationFinished = False
+    
+    def Print(self):
+        self.stateMachine.StateQueue[:] = []
+        self.stateMachine.currentState = "print"
         self.stateMachine.currentFrame = 0
         self.stateMachine.animationFinished = False
     
