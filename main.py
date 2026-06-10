@@ -101,7 +101,15 @@ class StateMachine():
             "shrink" : State(repeat = 0, nextState="idle2"),
             "notes" : State(repeat = 0, nextState="idle2"),
             "airplane" : State(repeat = 0),
-            "alert" : State(repeat=0, nextState="idle2", speed= 80)
+            "alert" : State(repeat=0, nextState="idle2", speed= 80),
+            "atom" : State(repeat=0,nextState="idle2"),
+            "eye_glass" : State(repeat=0,nextState="idle2"),
+            "stroke" : State(repeat=0,nextState="idle2",sfx="dial_up"),
+            "eepy2" : State(repeat=0,nextState="eepy2_reverse"),
+            "eepy2_reverse" : State(repeat=0,nextState="idle2"),
+            "tornado" : State(repeat = 0),
+            "rest" : State(repeat = 0, nextState="rest_reverse"),
+            "rest_reverse" : State(repeat=0,nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -141,7 +149,7 @@ class Main():
         
         self.framesDir : str = ".//frames//"
         self.txtDir : str = ".//txt//"
-        self.magicNumber : int = random.randint(0,100)
+        self.magicNumber : int = random.randint(-50,100)
         self.user = getpass.getuser()
         
         #XP colors
@@ -165,7 +173,15 @@ class Main():
         "check_reverse" : self.loadFrames("check_reverse"),
         "shrink" : self.loadFrames("shrink"),
         "notes" : self.loadFrames("notes"),
-        "alert" : self.loadFrames("alert")
+        "alert" : self.loadFrames("alert"),
+        "atom" : self.loadFrames("atom"),
+        "eye_glass" : self.loadFrames("eye_glass"),
+        "stroke" : self.loadFrames("stroke"),
+        "eepy2" : self.loadFrames("eepy2"),
+        "eepy2_reverse" : self.loadFrames("eepy2_reverse"),
+        "tornado" : self.loadFrames("tornado"),
+        "rest" : self.loadFrames("rest"),
+        "rest_reverse" : self.loadFrames("rest_reverse")
         }
         
         #Root window attributes
@@ -239,7 +255,9 @@ class Main():
         repeat : int = self.stateMachine.repeat
         speed : int = states[currentState].speed
         
-        if (currentState == "bike_exit" or currentState == "airplane") and self.stateMachine.animationFinished:
+        closing_states : list = ["bike_exit","airplane","tornado"]
+        
+        if (currentState in closing_states) and self.stateMachine.animationFinished:
             self.root.destroy()
             return None
         
@@ -254,9 +272,19 @@ class Main():
                 self.stateMachine.StateQueue.append("notes")
             elif self.magicNumber >= 70 and self.magicNumber < 80:
                 self.stateMachine.StateQueue.append("airplane")
+            elif self.magicNumber >= 60 and self.magicNumber < 70:
+                self.stateMachine.StateQueue.append("atom")
+            elif self.magicNumber >= 50 and self.magicNumber < 60:
+                self.stateMachine.StateQueue.append("eye_glass")
+            elif self.magicNumber >= 40 and self.magicNumber < 50:
+                self.stateMachine.StateQueue.append("stroke")
+            elif self.magicNumber >= 30 and self.magicNumber < 40:
+                self.stateMachine.StateQueue.append("eepy2")
+            elif self.magicNumber >= 20 and self.magicNumber < 10:
+                self.stateMachine.StateQueue.append("rest")
             else:
                 self.stateMachine.StateQueue.append("eepy")
-            self.magicNumber : int = random.randint(0,100)
+            self.magicNumber : int = random.randint(-50,100)
             self.stateMachine.changeState()
         
         if len(self.stateMachine.StateQueue) == 0 and states[currentState].nextState != "":
@@ -276,12 +304,17 @@ class Main():
         self.closeButton.configure(state="disabled")
         self.clippy.unbind("<Button-3>")
         self.stateMachine.StateQueue[:] = []
-        if random.randint(0,1):
-            self.stateMachine.currentState = "bike_exit"
-        else:
-            self.stateMachine.currentState = "airplane"
+        coinflip : int = random.randint(0,2)
         self.stateMachine.currentFrame = 0
         self.stateMachine.animationFinished = False
+        match coinflip:
+            case 0:
+                self.stateMachine.currentState = "bike_exit"
+            case 1:
+                self.stateMachine.currentState = "tornado"
+            case 2:
+                self.stateMachine.currentState = "airplane"
+
     
     def openSpotify(self) -> None:
         path = f"C:\\Users\\{self.user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
