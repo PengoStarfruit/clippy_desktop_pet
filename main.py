@@ -72,7 +72,7 @@ class popupWindow():
         soundThread.start()
     
 class State():
-    def __init__(self, nextState : str = "", repeat : int = random.randint(3,5), sfx : str = "", speed : int = 120) -> None:
+    def __init__(self, nextState : str = "", repeat : int = random.randint(3,10), sfx : str = "", speed : int = 120) -> None:
         self.soundsDir : str = ".//sounds//"
         self.nextState : str = nextState
         self.repeat : int = repeat
@@ -109,7 +109,8 @@ class StateMachine():
             "eepy2_reverse" : State(repeat=0,nextState="idle2"),
             "tornado" : State(repeat = 0),
             "rest" : State(repeat = 0, nextState="rest_reverse"),
-            "rest_reverse" : State(repeat=0,nextState="idle2")
+            "rest_reverse" : State(repeat=0,nextState="idle2"),
+            "search" : State(repeat = 0, nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -181,7 +182,8 @@ class Main():
         "eepy2_reverse" : self.loadFrames("eepy2_reverse"),
         "tornado" : self.loadFrames("tornado"),
         "rest" : self.loadFrames("rest"),
-        "rest_reverse" : self.loadFrames("rest_reverse")
+        "rest_reverse" : self.loadFrames("rest_reverse"),
+        "search" : self.loadFrames("search")
         }
         
         #Root window attributes
@@ -221,6 +223,7 @@ class Main():
         self.contextMenu = Menu(self.root, tearoff=0)
         self.contextMenu.add_command(label="Open Spotify...", command=self.openSpotify, font=("Tahoma", 9))
         self.contextMenu.add_command(label="Credits", command=self.openCredits, font=("Tahoma", 9))
+        self.contextMenu.add_command(label="Feed...", command=self.Eat, font=("Tahoma", 9))
         
         #clippy :3
         self.clippy = tk.Label(self.window, bg=bgColor)
@@ -265,7 +268,7 @@ class Main():
             self.openNotes()
         
         if currentState == "idle2" and repeat == states["idle2"].repeat and self.stateMachine.animationFinished:
-            self.stateMachine.states["idle2"].repeat = random.randint(3,5)
+            self.stateMachine.states["idle2"].repeat = random.randint(3,10)
             if self.magicNumber >= 99:
                 self.stateMachine.StateQueue.append("shrink")
             elif self.magicNumber >= 80 and self.magicNumber < 99:
@@ -347,6 +350,12 @@ class Main():
     
     def openError(self,msg = "") -> None:
         self.error = popupWindow("Error",msg, "error")
+    
+    def Eat(self):
+        self.stateMachine.StateQueue[:] = []
+        self.stateMachine.currentState = "search"
+        self.stateMachine.currentFrame = 0
+        self.stateMachine.animationFinished = False
     
     #draggability functionality    
     def startMove(self, event) -> None:
