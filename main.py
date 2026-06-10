@@ -1,4 +1,4 @@
-import tkinter as tk, threading, random, subprocess, getpass
+import tkinter as tk, threading, random, subprocess, getpass, os
 from playsound3 import playsound
 from tkinter import *
 from pathlib import Path
@@ -7,7 +7,7 @@ class popupWindow():
     def __init__(self, title : str, msg : str, sfx : str):
         self.root = Toplevel()
         
-        self.soundsDir : str = ".//sounds//"
+        self.soundsDir : str = ".\\sounds\\"
         self.sfx = sfx
         
         self.screen_width = self.root.winfo_screenwidth()
@@ -21,6 +21,7 @@ class popupWindow():
         titleColor : str = "#2060dd"
         borderColor : str = "#2060dd"
         closeColor : str = "#D9544F"
+
         
         self.border = tk.Frame(self.root, bg=borderColor, bd=2)
         self.border.grid(row=0, column=0, sticky="nsew")
@@ -87,6 +88,8 @@ class State():
     
 class StateMachine():
     def __init__(self):
+        self.hunger : int = 6
+        
         self.states : dict = {
             "bike_entrance" : State("idle2",sfx="start",repeat=0),
             "bike_exit" : State(repeat=0),
@@ -125,7 +128,7 @@ class StateMachine():
         
         # add task where you have to feed him txt files on your pc
     
-    def incrementFrame(self, maxFrames) -> None:
+    def increment(self, maxFrames) -> None:
         if self.currentFrame >= maxFrames - 1:
             self.animationFinished = True
             self.currentFrame = 0
@@ -147,11 +150,12 @@ class StateMachine():
 class Main():
     def __init__(self) -> None:
         self.root = tk.Tk()
+        self.time = 0
         
         self.stateMachine = StateMachine()
         
-        self.framesDir : str = ".//frames//"
-        self.txtDir : str = ".//txt//"
+        self.framesDir : str = ".\\frames\\"
+        self.txtDir : str = ".\\txt\\"
         self.magicNumber : int = random.randint(-50,100)
         self.user = getpass.getuser()
         
@@ -159,7 +163,8 @@ class Main():
         bgColor : str = "#edead9"
         titleColor : str = "#2060dd"
         borderColor : str = "#2060dd"
-        closeColor : str = "#D9544F"
+        self.closeColor : str = "#D9544F"
+        self.fullColor : str = "#a1d420"
         
         #Animation Frames
         self.animationFrames : dict = {
@@ -196,7 +201,7 @@ class Main():
         
         self.screen_width = self.root.winfo_screenwidth()
         self.screen_height = self.root.winfo_screenheight()
-        self.root.geometry(f"150x180+{int(self.screen_width - self.screen_width * 0.2)}+{int(self.screen_height - self.screen_height * 0.8)}")
+        self.root.geometry(f"155x180+{int(self.screen_width - self.screen_width * 0.2)}+{int(self.screen_height - self.screen_height * 0.8)}")
 
         self.root.grid_rowconfigure(0, weight=1)
         self.root.grid_columnconfigure(0, weight=1)
@@ -220,7 +225,7 @@ class Main():
         self.title.grid(row=0, column=0, sticky="w", padx=8)
         
         self.closeImage = tk.PhotoImage(file=".//icons//Exit.png")
-        self.closeButton = tk.Button(self.titleBar, image=self.closeImage, command=self.close, bg=closeColor, fg="white", bd=0, relief="solid", font=("Tahoma", 8, "bold"), width= 22, height= 22)
+        self.closeButton = tk.Button(self.titleBar, image=self.closeImage, command=self.close, bg=self.closeColor, fg="white", bd=0, relief="solid", font=("Tahoma", 8, "bold"), width= 22, height= 22)
         self.closeButton.grid(row=0, column=1, padx=3, pady=2, sticky="e")
         
         #context menu
@@ -231,9 +236,24 @@ class Main():
         self.contextMenu.add_command(label="Print Clippy...", command=self.Print, font=("Tahoma", 9))
         
         #clippy :3
-        self.clippy = tk.Label(self.window, bg=bgColor)
+        self.clippy = tk.Label(self.window, bg=bgColor,padx=5,pady=5)
         self.clippy.grid(row=1, column=0, sticky="nsew")
         self.clippy.bind("<Button-3>", self.openContextMenu)
+        
+        #bars
+        self.healthBar = tk.Frame(self.window, bg=bgColor,padx=5,pady=5)
+        self.healthBar.grid(row=2, column=0, sticky="nsew")
+        
+        self.hTitle = tk.Label(self.healthBar,bg=bgColor, text="Hunger", font=("Tahoma", 9, "bold"))
+        self.hTitle.grid(row=0, column=0, sticky="nsew",padx=2,columnspan=6)
+        
+        self.bars : list = []
+        
+        for x in range(0,6):
+            image = tk.PhotoImage(width=1, height=1)
+            bar = tk.Label(self.healthBar,image=image,bg=self.fullColor,width=15,height=15)
+            self.bars.append(bar)
+            bar.grid(row=1, column=x, sticky="nsew",padx=2)
         
         #Dragging functionality
         self.titleBar.bind("<Button-1>", self.startMove)
@@ -264,6 +284,10 @@ class Main():
         speed : int = states[currentState].speed
         
         closing_states : list = ["bike_exit","airplane","tornado"]
+        print(self.time)
+        if (self.time >= random.randint(2000,2500)):
+            self.stateMachine.hunger -=1
+            print(self.stateMachine.hunger)
         
         if (currentState in closing_states) and self.stateMachine.animationFinished:
             self.root.destroy()
@@ -303,7 +327,8 @@ class Main():
             self.stateMachine.changeState()
         
         self.clippy.configure(image=self.animationFrames[self.stateMachine.currentState][self.stateMachine.currentFrame])
-        self.stateMachine.incrementFrame(len(self.animationFrames[self.stateMachine.currentState]))
+        self.stateMachine.increment(len(self.animationFrames[self.stateMachine.currentState]))
+        self.time += 1
         
         self.root.after(speed, self.playAnimation)
     
@@ -367,6 +392,10 @@ class Main():
         self.stateMachine.currentState = "print"
         self.stateMachine.currentFrame = 0
         self.stateMachine.animationFinished = False
+        printthread = threading.Thread(target=os.startfile,
+                                       args=(".\\txt\\clippy.txt", "print",),
+                                       daemon=True)
+        printthread.start()
     
     #draggability functionality    
     def startMove(self, event) -> None:
