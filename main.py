@@ -399,10 +399,25 @@ class Main():
         self.error = popupWindow("Error",msg, "error")
     
     def Eat(self):
-        self.stateMachine.StateQueue[:] = []
-        self.stateMachine.currentState = "search"
-        self.stateMachine.currentFrame = 0
-        self.stateMachine.animationFinished = False
+        if self.stateMachine.currentState != "rigor_mortis" and self.stateMachine.hunger + 1 >= 6:
+            path = ".\\food_bin\\"
+
+            dir = os.listdir(path)
+
+
+            if len(dir) == 0:
+                self.openError("No txt files in food_bin.")
+            else:
+                self.stateMachine.hunger += 1
+                for x in range(0,len(self.bars)):
+                    if x < self.stateMachine.hunger:
+                        self.bars[x].configure(bg=self.fullColor)
+                
+                self.stateMachine.StateQueue[:] = []
+                self.stateMachine.currentState = "search"
+                self.stateMachine.currentFrame = 0
+                self.stateMachine.animationFinished = False          
+            
     
     def Print(self):
         self.stateMachine.StateQueue[:] = []
