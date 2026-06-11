@@ -261,7 +261,7 @@ class Main():
         self.title.bind("<B1-Motion>", self.moveWindow)
         
         self.root.after(10, self.stateMachine.states["bike_entrance"].playSound)
-        self.root.after(10, self.playAnimation)
+        self.root.after(10, self.update)
         self.root.mainloop()
         
     def loadFrames(self,ani : str) -> list:
@@ -275,7 +275,7 @@ class Main():
 
         return frames
     
-    def playAnimation(self) -> None:
+    def update(self) -> None:
         #switches animation based on current state
         currentState : str = self.stateMachine.currentState
         states : dict = self.stateMachine.states
@@ -283,11 +283,14 @@ class Main():
         speed : int = states[currentState].speed
         
         closing_states : list = ["bike_exit","airplane","tornado"]
-
-        if (self.time >= random.randint(2000,2500) and (currentState not in closing_states)):
+        #random.randint(2000,2500)
+        print(self.time)
+        
+        if (self.time >= 100  and (currentState not in closing_states)):
             self.stateMachine.hunger -=1
             self.time = 0
-            
+            if self.stateMachine.hunger == 1:
+                self.starve = popupWindow("Warning","I feel like the Irish during the great potato famine", "error")
             for x in range(0,len(self.bars)):
                 if x >= self.stateMachine.hunger:
                     self.bars[x].configure(bg=self.closeColor)
@@ -306,7 +309,7 @@ class Main():
             elif self.magicNumber >= 80 and self.magicNumber < 99:
                 self.stateMachine.StateQueue.append("notes")
             elif self.magicNumber >= 70 and self.magicNumber < 80:
-                self.stateMachine.StateQueue.append("airplane")
+                self.stateMachine.StateQueue.append("rest")
             elif self.magicNumber >= 60 and self.magicNumber < 70:
                 self.stateMachine.StateQueue.append("atom")
             elif self.magicNumber >= 50 and self.magicNumber < 60:
@@ -315,8 +318,6 @@ class Main():
                 self.stateMachine.StateQueue.append("stroke")
             elif self.magicNumber >= 30 and self.magicNumber < 40:
                 self.stateMachine.StateQueue.append("eepy2")
-            elif self.magicNumber >= 20 and self.magicNumber < 10:
-                self.stateMachine.StateQueue.append("rest")
             else:
                 self.stateMachine.StateQueue.append("eepy")
             self.magicNumber : int = random.randint(-50,100)
@@ -331,9 +332,10 @@ class Main():
         
         self.clippy.configure(image=self.animationFrames[self.stateMachine.currentState][self.stateMachine.currentFrame])
         self.stateMachine.increment(len(self.animationFrames[self.stateMachine.currentState]))
+        
         self.time += 1
         
-        self.root.after(speed, self.playAnimation)
+        self.root.after(speed, self.update)
     
     def close(self) -> None:
         #when the x button is pressed, this function calls the exit state then closes the program
