@@ -248,10 +248,9 @@ class Main():
         self.hTitle.grid(row=0, column=0, sticky="nsew",padx=2,columnspan=6)
         
         self.bars : list = []
-        
+        self.barImage = tk.PhotoImage(width=1, height=1)
         for x in range(0,6):
-            image = tk.PhotoImage(width=1, height=1)
-            bar = tk.Label(self.healthBar,image=image,bg=self.fullColor,width=15,height=15)
+            bar = tk.Label(self.healthBar,image=self.barImage,bg=self.fullColor,width=15,height=15)
             self.bars.append(bar)
             bar.grid(row=1, column=x, sticky="nsew",padx=2)
         
@@ -284,10 +283,15 @@ class Main():
         speed : int = states[currentState].speed
         
         closing_states : list = ["bike_exit","airplane","tornado"]
-        print(self.time)
-        if (self.time >= random.randint(2000,2500)):
+
+        if (self.time >= random.randint(2000,2500) and (currentState not in closing_states)):
             self.stateMachine.hunger -=1
-            print(self.stateMachine.hunger)
+            self.time = 0
+            
+            for x in range(0,len(self.bars)):
+                print(x)
+                if x >= self.stateMachine.hunger:
+                    self.bars[x].configure(bg=self.closeColor)
         
         if (currentState in closing_states) and self.stateMachine.animationFinished:
             self.root.destroy()
