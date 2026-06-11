@@ -241,7 +241,7 @@ class Main():
         self.clippy.bind("<Button-3>", self.openContextMenu)
         
         #bars
-        self.healthBar = tk.Frame(self.window, bg=bgColor,padx=5,pady=5)
+        self.healthBar = tk.Frame(self.window, bg=bgColor,padx=15,pady=5)
         self.healthBar.grid(row=2, column=0, sticky="nsew")
         
         self.hTitle = tk.Label(self.healthBar,bg=bgColor, text="Hunger", font=("Tahoma", 9, "bold"))
@@ -252,7 +252,7 @@ class Main():
         for x in range(0,6):
             bar = tk.Label(self.healthBar,image=self.barImage,bg=self.fullColor,width=15,height=15)
             self.bars.append(bar)
-            bar.grid(row=1, column=x, sticky="nsew",padx=2)
+            bar.grid(row=1, column=x, sticky="nsew")
         
         #Dragging functionality
         self.titleBar.bind("<Button-1>", self.startMove)
@@ -289,7 +289,6 @@ class Main():
             self.time = 0
             
             for x in range(0,len(self.bars)):
-                print(x)
                 if x >= self.stateMachine.hunger:
                     self.bars[x].configure(bg=self.closeColor)
         
