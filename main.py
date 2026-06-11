@@ -298,7 +298,7 @@ class Main():
             self.stateMachine.currentFrame = 0
             self.stateMachine.animationFinished = False
         
-        if (self.time >= 100  and (currentState not in closing_states)) and currentState != "rigor_mortis":
+        if (self.time >= 30  and (currentState not in closing_states)) and currentState != "rigor_mortis":
             self.stateMachine.hunger -=1
             self.time = 0
             if self.stateMachine.hunger == 1:
