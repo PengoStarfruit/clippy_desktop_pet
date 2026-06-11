@@ -127,8 +127,6 @@ class StateMachine():
         self.repeat : int = 0
         
         self.currentFrame = 0
-        
-        # add task where you have to feed him txt files on your pc
     
     def increment(self, maxFrames) -> None:
         if self.currentFrame >= maxFrames - 1:
@@ -288,7 +286,7 @@ class Main():
         closing_states : list = ["bike_exit","airplane","tornado"]
         #random.randint(2000,2500)
         
-        if self.stateMachine.hunger == 0:
+        if self.stateMachine.hunger == 0 and currentState != "rigor_mortis":
             self.stateMachine.StateQueue[:] = []
             self.stateMachine.StateQueue.append("rigor_mortis")
             self.stateMachine.changeState()
@@ -348,7 +346,6 @@ class Main():
         
         if currentState != "rigor_mortis":
             self.time += 1
-        print(self.time)
         
         self.root.after(speed, self.update)
     
