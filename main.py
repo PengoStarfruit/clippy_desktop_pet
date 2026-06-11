@@ -15,6 +15,7 @@ class popupWindow():
         
         self.root.geometry(f"+{self.screen_width//random.randint(2,4)}+{self.screen_height//random.randint(2,4)}")
         self.root.overrideredirect(True)
+        self.root.attributes('-topmost', True)
         
         #XP colors
         bgColor : str = "#edead9"
@@ -115,7 +116,8 @@ class StateMachine():
             "rest_reverse" : State(repeat=0,nextState="idle2"),
             "search" : State(repeat = 0, nextState="idle2"),
             "print" : State(repeat = 0, nextState="print_reverse"),
-            "print_reverse" : State(repeat = 0, nextState="idle2")
+            "print_reverse" : State(repeat = 0, nextState="idle2"),
+            "rigor_mortis" : State(repeat = -1,sfx="creepy_bell")
             }
         
         self.StateQueue : list = []
@@ -192,7 +194,8 @@ class Main():
         "rest_reverse" : self.loadFrames("rest_reverse"),
         "search" : self.loadFrames("search"),
         "print" : self.loadFrames("print"),
-        "print_reverse" : self.loadFrames("print_reverse")
+        "print_reverse" : self.loadFrames("print_reverse"),
+        "rigor_mortis" : self.loadFrames("rigor_mortis")
         }
         
         #Root window attributes
@@ -284,13 +287,23 @@ class Main():
         
         closing_states : list = ["bike_exit","airplane","tornado"]
         #random.randint(2000,2500)
-        print(self.time)
         
-        if (self.time >= 100  and (currentState not in closing_states)):
+        if self.stateMachine.hunger == 0:
+            self.stateMachine.StateQueue[:] = []
+            self.stateMachine.StateQueue.append("rigor_mortis")
+            self.stateMachine.changeState()
+            currentState : str = self.stateMachine.currentState
+            self.clippy.unbind("<Button-3>")
+            self.closeButton.configure(command=self.root.destroy)
+            self.stateMachine.currentFrame = 0
+            self.stateMachine.animationFinished = False
+        
+        if (self.time >= 100  and (currentState not in closing_states)) and currentState != "rigor_mortis":
             self.stateMachine.hunger -=1
             self.time = 0
             if self.stateMachine.hunger == 1:
                 self.starve = popupWindow("Warning","I feel like the Irish during the great potato famine", "error")
+                
             for x in range(0,len(self.bars)):
                 if x >= self.stateMachine.hunger:
                     self.bars[x].configure(bg=self.closeColor)
@@ -333,7 +346,9 @@ class Main():
         self.clippy.configure(image=self.animationFrames[self.stateMachine.currentState][self.stateMachine.currentFrame])
         self.stateMachine.increment(len(self.animationFrames[self.stateMachine.currentState]))
         
-        self.time += 1
+        if currentState != "rigor_mortis":
+            self.time += 1
+        print(self.time)
         
         self.root.after(speed, self.update)
     
