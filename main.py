@@ -115,6 +115,7 @@ class StateMachine():
             "rest" : State(repeat = 0, nextState="rest_reverse"),
             "rest_reverse" : State(repeat=0,nextState="idle2"),
             "search" : State(repeat = 0, nextState="idle2"),
+            "glasses" : State(repeat = 0, nextState="idle2"),
             "print" : State(repeat = 0, nextState="print_reverse"),
             "print_reverse" : State(repeat = 0, nextState="idle2"),
             "rigor_mortis" : State(repeat = -1,sfx="creepy_bell")
@@ -193,7 +194,8 @@ class Main():
         "search" : self.loadFrames("search"),
         "print" : self.loadFrames("print"),
         "print_reverse" : self.loadFrames("print_reverse"),
-        "rigor_mortis" : self.loadFrames("rigor_mortis")
+        "rigor_mortis" : self.loadFrames("rigor_mortis"),
+        "glasses" : self.loadFrames("glasses")
         }
         
         #Root window attributes
@@ -296,7 +298,7 @@ class Main():
             self.stateMachine.currentFrame = 0
             self.stateMachine.animationFinished = False
         
-        if (self.time >= 30  and (currentState not in closing_states)) and currentState != "rigor_mortis":
+        if (self.time >= 100  and (currentState not in closing_states)) and (currentState != "rigor_mortis" and currentState != "glasses" and currentState != "search"):
             self.stateMachine.hunger -=1
             self.time = 0
             if self.stateMachine.hunger == 1:
@@ -365,7 +367,6 @@ class Main():
             case 2:
                 self.stateMachine.currentState = "airplane"
 
-    
     def openSpotify(self) -> None:
         path = f"C:\\Users\\{self.user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
         failed : bool = False
@@ -408,13 +409,18 @@ class Main():
             if len(dir) == 0:
                 self.openError("No txt files in food_bin.")
             else:
-                self.stateMachine.hunger += 1
+                for x in dir:
+                    os.remove(path + x)
+                self.stateMachine.hunger += len(dir)
                 for x in range(0,len(self.bars)):
                     if x < self.stateMachine.hunger:
                         self.bars[x].configure(bg=self.fullColor)
                 
                 self.stateMachine.StateQueue[:] = []
-                self.stateMachine.currentState = "search"
+                if random.randint(0,1):
+                    self.stateMachine.currentState = "search"
+                else:
+                    self.stateMachine.currentState = "glasses"
                 self.stateMachine.currentFrame = 0
                 self.stateMachine.animationFinished = False          
             
