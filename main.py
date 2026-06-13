@@ -87,8 +87,12 @@ class State():
                                        daemon=True)
         soundThread.start()
     
-class StateMachine():
-    def __init__(self):
+        
+class Main():
+    def __init__(self) -> None:
+        self.root = tk.Tk()
+        self.time = 0
+        
         self.hunger : int = 6
         
         self.states : dict = {
@@ -128,32 +132,6 @@ class StateMachine():
         self.repeat : int = 0
         
         self.currentFrame = 0
-    
-    def increment(self, maxFrames) -> None:
-        if self.currentFrame >= maxFrames - 1:
-            self.animationFinished = True
-            self.currentFrame = 0
-            self.repeat += 1
-        else:
-            self.currentFrame += 1
-    
-    def changeState(self) -> None:
-        self.currentState = self.StateQueue[0]
-        self.animationFinished = False
-        self.repeat = 0
-        if self.states[self.currentState].nextState != "":
-            self.StateQueue.append(self.states[self.currentState].nextState)
-            
-        if self.states[self.currentState].sfx != "":
-            self.states[self.currentState].playSound()
-        self.StateQueue.pop(0)
-        
-class Main():
-    def __init__(self) -> None:
-        self.root = tk.Tk()
-        self.time = 0
-        
-        self.stateMachine = StateMachine()
         
         self.framesDir : str = ".\\frames\\"
         self.txtDir : str = ".\\txt\\"
@@ -263,7 +241,7 @@ class Main():
         self.title.bind("<Button-1>", self.startMove)
         self.title.bind("<B1-Motion>", self.moveWindow)
         
-        self.root.after(10, self.stateMachine.states["bike_entrance"].playSound)
+        self.root.after(10, self.states["bike_entrance"].playSound)
         self.root.after(10, self.update)
         self.root.mainloop()
         
@@ -280,73 +258,69 @@ class Main():
     
     def update(self) -> None:
         #switches animation based on current state
-        currentState : str = self.stateMachine.currentState
-        states : dict = self.stateMachine.states
-        repeat : int = self.stateMachine.repeat
-        speed : int = states[currentState].speed
+        speed : int = self.states[self.currentState].speed
         
         closing_states : list = ["bike_exit","airplane","tornado"]
-        #random.randint(2000,2500)
         
-        if self.stateMachine.hunger == 0 and currentState != "rigor_mortis":
-            self.stateMachine.StateQueue[:] = []
-            self.stateMachine.StateQueue.append("rigor_mortis")
-            self.stateMachine.changeState()
-            currentState : str = self.stateMachine.currentState
+        if self.hunger == 0 and self.currentState != "rigor_mortis":
+            self.StateQueue[:] = []
+            self.StateQueue.append("rigor_mortis")
+            self.changeState()
+            #self.currentState : str = self.currentState
             self.clippy.unbind("<Button-3>")
             self.closeButton.configure(command=self.root.destroy)
-            self.stateMachine.currentFrame = 0
-            self.stateMachine.animationFinished = False
+            self.currentFrame = 0
+            self.animationFinished = False
         
-        if (self.time >= 100  and (currentState not in closing_states)) and (currentState != "rigor_mortis" and currentState != "glasses" and currentState != "search"):
-            self.stateMachine.hunger -=1
+        if (self.time >= random.randint(1000,2500)  and (self.currentState not in closing_states)) and (self.currentState != "rigor_mortis" and self.currentState != "glasses" and self.currentState != "search"):
+            self.hunger -=1
             self.time = 0
-            if self.stateMachine.hunger == 1:
+            if self.hunger == 1:
                 self.starve = popupWindow("Warning","I feel like the Irish during the great potato famine", "error")
                 
             for x in range(0,len(self.bars)):
-                if x >= self.stateMachine.hunger:
+                if x >= self.hunger:
                     self.bars[x].configure(bg=self.closeColor)
         
-        if (currentState in closing_states) and self.stateMachine.animationFinished:
+        if (self.currentState in closing_states) and self.animationFinished:
             self.root.destroy()
             return None
         
-        if currentState == "notes" and self.stateMachine.animationFinished:
+        if self.currentState == "notes" and self.animationFinished:
             self.openNotes()
         
-        if currentState == "idle2" and repeat == states["idle2"].repeat and self.stateMachine.animationFinished:
-            self.stateMachine.states["idle2"].repeat = random.randint(3,10)
+        if self.currentState == "idle2" and self.repeat == self.states["idle2"].repeat and self.animationFinished:
+            self.states["idle2"].repeat = random.randint(3,10)
             if self.magicNumber >= 99:
-                self.stateMachine.StateQueue.append("shrink")
+                self.StateQueue.append("shrink")
             elif self.magicNumber >= 80 and self.magicNumber < 99:
-                self.stateMachine.StateQueue.append("notes")
+                self.StateQueue.append("notes")
             elif self.magicNumber >= 70 and self.magicNumber < 80:
-                self.stateMachine.StateQueue.append("rest")
+                self.StateQueue.append("rest")
             elif self.magicNumber >= 60 and self.magicNumber < 70:
-                self.stateMachine.StateQueue.append("atom")
+                self.StateQueue.append("atom")
             elif self.magicNumber >= 50 and self.magicNumber < 60:
-                self.stateMachine.StateQueue.append("eye_glass")
+                self.StateQueue.append("eye_glass")
             elif self.magicNumber >= 40 and self.magicNumber < 50:
-                self.stateMachine.StateQueue.append("stroke")
+                self.StateQueue.append("stroke")
             elif self.magicNumber >= 30 and self.magicNumber < 40:
-                self.stateMachine.StateQueue.append("eepy2")
+                self.StateQueue.append("eepy2")
             else:
-                self.stateMachine.StateQueue.append("eepy")
+                self.StateQueue.append("eepy")
             self.magicNumber : int = random.randint(-50,100)
-            self.stateMachine.changeState()
+            self.changeState()
         
-        if len(self.stateMachine.StateQueue) == 0 and states[currentState].nextState != "":
-            self.stateMachine.StateQueue.append(states[currentState].nextState)
+        if len(self.StateQueue) == 0 and self.states[self.currentState].nextState != "":
+            self.StateQueue.append(self.states[self.currentState].nextState)
             
-        if len(self.stateMachine.StateQueue) != 0 and self.stateMachine.animationFinished and repeat >= states[currentState].repeat:
-            self.stateMachine.animationFinished = False
-            self.stateMachine.changeState()
+        if len(self.StateQueue) != 0 and self.animationFinished and self.repeat >= self.states[self.currentState].repeat:
+            self.animationFinished = False
+            self.changeState()
         
-        self.clippy.configure(image=self.animationFrames[self.stateMachine.currentState][self.stateMachine.currentFrame])
-        self.stateMachine.increment(len(self.animationFrames[self.stateMachine.currentState]))
+        self.clippy.configure(image=self.animationFrames[self.currentState][self.currentFrame])
+        self.increment(len(self.animationFrames[self.currentState]))
         
-        if currentState != "rigor_mortis":
+        if self.currentState != "rigor_mortis":
             self.time += 1
         
         self.root.after(speed, self.update)
@@ -355,17 +329,17 @@ class Main():
         #when the x button is pressed, this function calls the exit state then closes the program
         self.closeButton.configure(state="disabled")
         self.clippy.unbind("<Button-3>")
-        self.stateMachine.StateQueue[:] = []
+        self.StateQueue[:] = []
         coinflip : int = random.randint(0,2)
-        self.stateMachine.currentFrame = 0
-        self.stateMachine.animationFinished = False
+        self.currentFrame = 0
+        self.animationFinished = False
         match coinflip:
             case 0:
-                self.stateMachine.currentState = "bike_exit"
+                self.currentState = "bike_exit"
             case 1:
-                self.stateMachine.currentState = "tornado"
+                self.currentState = "tornado"
             case 2:
-                self.stateMachine.currentState = "airplane"
+                self.currentState = "airplane"
 
     def openSpotify(self) -> None:
         path = f"C:\\Users\\{self.user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
@@ -377,20 +351,20 @@ class Main():
             failed = True
         except Exception as e:
             self.openError(str(e))
-        self.stateMachine.StateQueue[:] = []
+        self.StateQueue[:] = []
         if failed:
-            self.stateMachine.currentState = "alert"
+            self.currentState = "alert"
         else:
-            self.stateMachine.currentState = "music"
-        self.stateMachine.currentFrame = 0
-        self.stateMachine.animationFinished = False
+            self.currentState = "music"
+        self.currentFrame = 0
+        self.animationFinished = False
             
     def openCredits(self) -> None:
         process = subprocess.Popen(["notepad.exe", self.txtDir + "credits.txt"])
-        self.stateMachine.StateQueue[:] = []
-        self.stateMachine.currentState = "check"
-        self.stateMachine.currentFrame = 0
-        self.stateMachine.animationFinished = False
+        self.StateQueue[:] = []
+        self.currentState = "check"
+        self.currentFrame = 0
+        self.animationFinished = False
     
     def openNotes(self) -> None:
         notes : list = ["hungry","meow"]
@@ -400,7 +374,7 @@ class Main():
         self.error = popupWindow("Error",msg, "error")
     
     def Eat(self):
-        if self.stateMachine.currentState != "rigor_mortis" and self.stateMachine.hunger + 1 >= 6:
+        if self.currentState != "rigor_mortis" and self.hunger + 1 >= 6:
             path = ".\\food_bin\\"
 
             dir = os.listdir(path)
@@ -411,25 +385,43 @@ class Main():
             else:
                 for x in dir:
                     os.remove(path + x)
-                self.stateMachine.hunger += len(dir)
+                self.hunger += len(dir)
                 for x in range(0,len(self.bars)):
-                    if x < self.stateMachine.hunger:
+                    if x < self.hunger:
                         self.bars[x].configure(bg=self.fullColor)
                 
-                self.stateMachine.StateQueue[:] = []
+                self.StateQueue[:] = []
                 if random.randint(0,1):
-                    self.stateMachine.currentState = "search"
+                    self.currentState = "search"
                 else:
-                    self.stateMachine.currentState = "glasses"
-                self.stateMachine.currentFrame = 0
-                self.stateMachine.animationFinished = False          
+                    self.currentState = "glasses"
+                self.currentFrame = 0
+                self.animationFinished = False          
+    
+    def increment(self, maxFrames) -> None:
+        if self.currentFrame >= maxFrames - 1:
+            self.animationFinished = True
+            self.currentFrame = 0
+            self.repeat += 1
+        else:
+            self.currentFrame += 1
+    
+    def changeState(self) -> None:
+        self.currentState = self.StateQueue[0]
+        self.animationFinished = False
+        self.repeat = 0
+        if self.states[self.currentState].nextState != "":
+            self.StateQueue.append(self.states[self.currentState].nextState)
             
+        if self.states[self.currentState].sfx != "":
+            self.states[self.currentState].playSound()
+        self.StateQueue.pop(0)  
     
     def Print(self):
-        self.stateMachine.StateQueue[:] = []
-        self.stateMachine.currentState = "print"
-        self.stateMachine.currentFrame = 0
-        self.stateMachine.animationFinished = False
+        self.StateQueue[:] = []
+        self.currentState = "print"
+        self.currentFrame = 0
+        self.animationFinished = False
         printthread = threading.Thread(target=os.startfile,
                                        args=(".\\txt\\clippy.txt", "print",),
                                        daemon=True)
