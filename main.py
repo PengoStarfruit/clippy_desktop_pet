@@ -122,7 +122,12 @@ class Main():
             "glasses" : State(repeat = 0, nextState="idle2"),
             "print" : State(repeat = 0, nextState="print_reverse"),
             "print_reverse" : State(repeat = 0, nextState="idle2"),
-            "rigor_mortis" : State(repeat = -1,sfx="creepy_bell")
+            "rigor_mortis" : State(repeat = -1,sfx="creepy_bell"),
+            "think" : State(repeat = 0, nextState="idle2"),
+            "look" : State(repeat = 0, nextState="idle2"),
+            "point_down" : State(repeat = 0, nextState="idle2"),
+            "point_up" : State(repeat = 0, nextState="idle2"),
+            "point_swing" : State(repeat = 0, nextState="idle2")
             }
         
         self.StateQueue : list = []
@@ -135,7 +140,7 @@ class Main():
         
         self.framesDir : str = ".\\frames\\"
         self.txtDir : str = ".\\txt\\"
-        self.magicNumber : int = random.randint(-50,100)
+        self.magicNumber : int = random.randint(0,160)
         self.user = getpass.getuser()
         
         #XP colors
@@ -173,7 +178,12 @@ class Main():
         "print" : self.loadFrames("print"),
         "print_reverse" : self.loadFrames("print_reverse"),
         "rigor_mortis" : self.loadFrames("rigor_mortis"),
-        "glasses" : self.loadFrames("glasses")
+        "glasses" : self.loadFrames("glasses"),
+        "think" : self.loadFrames("think"),
+        "look" : self.loadFrames("look"),
+        "point_up" : self.loadFrames("point_up"),
+        "point_down" : self.loadFrames("point_down"),
+        "point_swing" : self.loadFrames("point_swing")
         }
         
         #Root window attributes
@@ -266,13 +276,13 @@ class Main():
             self.StateQueue[:] = []
             self.StateQueue.append("rigor_mortis")
             self.changeState()
-            #self.currentState : str = self.currentState
             self.clippy.unbind("<Button-3>")
             self.closeButton.configure(command=self.root.destroy)
             self.currentFrame = 0
             self.animationFinished = False
         
-        if (self.time >= random.randint(1000,2500)  and (self.currentState not in closing_states)) and (self.currentState != "rigor_mortis" and self.currentState != "glasses" and self.currentState != "search"):
+        
+        if (self.time >= random.randint(1000,2500) and (self.currentState not in closing_states)) and (self.currentState != "rigor_mortis" and self.currentState != "glasses" and self.currentState != "search"):
             self.hunger -=1
             self.time = 0
             if self.hunger == 1:
@@ -286,12 +296,22 @@ class Main():
             self.root.destroy()
             return None
         
-        if self.currentState == "notes" and self.animationFinished:
+        if (self.currentState == "notes" or self.currentState == "think") and self.animationFinished:
             self.openNotes()
         
         if self.currentState == "idle2" and self.repeat == self.states["idle2"].repeat and self.animationFinished:
             self.states["idle2"].repeat = random.randint(3,10)
-            if self.magicNumber >= 99:
+            if self.magicNumber >= 150:
+                self.StateQueue.append("point_down")
+            elif self.magicNumber >= 140 and self.magicNumber < 150:
+                self.StateQueue.append("point_swing")
+            elif self.magicNumber >= 130 and self.magicNumber < 140:
+                self.StateQueue.append("point_up")
+            elif self.magicNumber >= 120 and self.magicNumber < 130:
+                self.StateQueue.append("look")
+            elif self.magicNumber >= 110 and self.magicNumber < 120:
+                self.StateQueue.append("think")
+            elif self.magicNumber >= 99 and self.magicNumber < 110:
                 self.StateQueue.append("shrink")
             elif self.magicNumber >= 80 and self.magicNumber < 99:
                 self.StateQueue.append("notes")
@@ -307,7 +327,7 @@ class Main():
                 self.StateQueue.append("eepy2")
             else:
                 self.StateQueue.append("eepy")
-            self.magicNumber : int = random.randint(-50,100)
+            self.magicNumber : int = random.randint(0,160)
             self.changeState()
         
         if len(self.StateQueue) == 0 and self.states[self.currentState].nextState != "":
@@ -378,7 +398,6 @@ class Main():
             path = ".\\food_bin\\"
 
             dir = os.listdir(path)
-
 
             if len(dir) == 0:
                 self.openError("No txt files in food_bin.")
