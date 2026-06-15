@@ -96,35 +96,35 @@ class Main():
         self.hunger : int = 6
         
         self.states : dict = {
-            "bike_entrance" : State("idle2",sfx="start",repeat=0),
-            "bike_exit" : State(repeat=0),
+            "bike_entrance" : State("idle2",repeat=0, sfx="entrance"),
+            "bike_exit" : State(repeat=0,sfx="exit_bike"),
             "idle2" : State(), 
             "music" : State(repeat=0, nextState= "music_playing"),
-            "music_playing" : State(repeat=0, nextState="music_ending"),
+            "music_playing" : State(repeat=0, nextState="music_ending",sfx="music_playing"),
             "music_ending" : State(repeat=0, nextState="idle2"),
-            "airplane" : State(),
+            "airplane" : State(repeat=0, sfx="airplane"),
             "eepy" : State(repeat = 0, nextState="idle2"),
-            "check" : State(repeat=0, nextState="check_reverse", speed=80),
+            "check" : State(repeat=0, nextState="check_reverse", speed=80,sfx="check"),
             "check_reverse" : State(repeat=0, nextState="idle2", speed=80),
             "shrink" : State(repeat = 0, nextState="idle2"),
-            "notes" : State(repeat = 0, nextState="idle2"),
+            "notes" : State(repeat = 0, nextState="idle2",sfx="notes"),
             "airplane" : State(repeat = 0),
             "alert" : State(repeat=0, nextState="idle2", speed= 80),
-            "atom" : State(repeat=0,nextState="idle2"),
-            "eye_glass" : State(repeat=0,nextState="idle2"),
+            "atom" : State(repeat=0,nextState="idle2",sfx="atom"),
+            "eye_glass" : State(repeat=0,nextState="idle2",sfx="spy_glass"),
             "stroke" : State(repeat=0,nextState="idle2",sfx="dial_up"),
             "eepy2" : State(repeat=0,nextState="eepy2_reverse"),
             "eepy2_reverse" : State(repeat=0,nextState="idle2"),
-            "tornado" : State(repeat = 0),
+            "tornado" : State(repeat = 0,sfx="tornado"),
             "rest" : State(repeat = 0, nextState="rest_reverse"),
             "rest_reverse" : State(repeat=0,nextState="idle2"),
-            "search" : State(repeat = 0, nextState="idle2"),
-            "glasses" : State(repeat = 0, nextState="idle2"),
-            "print" : State(repeat = 0, nextState="print_reverse"),
+            "search" : State(repeat = 0, nextState="idle2",sfx="eating"),
+            "glasses" : State(repeat = 0, nextState="idle2",sfx="glasses"),
+            "print" : State(repeat = 0, nextState="print_reverse",sfx="printing"),
             "print_reverse" : State(repeat = 0, nextState="idle2"),
             "rigor_mortis" : State(repeat = -1,sfx="creepy_bell"),
             "think" : State(repeat = 0, nextState="idle2"),
-            "look" : State(repeat = 0, nextState="idle2"),
+            "look" : State(repeat = 0, nextState="idle2",sfx="knocking"),
             "point_down" : State(repeat = 0, nextState="idle2"),
             "point_up" : State(repeat = 0, nextState="idle2"),
             "point_swing" : State(repeat = 0, nextState="idle2")
@@ -138,6 +138,7 @@ class Main():
         
         self.currentFrame = 0
         
+        self.soundsDir : str = ".\\sounds\\"
         self.framesDir : str = ".\\frames\\"
         self.txtDir : str = ".\\txt\\"
         self.magicNumber : int = random.randint(0,160)
@@ -225,6 +226,7 @@ class Main():
         self.contextMenu.add_command(label="Open Credits...", command=self.openCredits, font=("Tahoma", 9))
         self.contextMenu.add_command(label="Feed...", command=self.Eat, font=("Tahoma", 9))
         self.contextMenu.add_command(label="Print Clippy...", command=self.Print, font=("Tahoma", 9))
+        self.contextMenu.add_command(label="Note...", command=self.openNotes, font=("Tahoma", 9))
         
         #clippy :3
         self.clippy = tk.Label(self.window, bg=bgColor,padx=5,pady=5)
@@ -251,6 +253,11 @@ class Main():
         self.title.bind("<Button-1>", self.startMove)
         self.title.bind("<B1-Motion>", self.moveWindow)
         
+        startThread = threading.Thread(target=playsound,
+                                       args=(f"{self.soundsDir}entrance.mp3",),
+                                       daemon=True)
+        
+        self.root.after(1, startThread.start)                                                
         self.root.after(10, self.states["bike_entrance"].playSound)
         self.root.after(10, self.update)
         self.root.mainloop()
@@ -297,7 +304,7 @@ class Main():
             return None
         
         if (self.currentState == "notes" or self.currentState == "think") and self.animationFinished:
-            self.openNotes()
+            self.note()
         
         if self.currentState == "idle2" and self.repeat == self.states["idle2"].repeat and self.animationFinished:
             self.states["idle2"].repeat = random.randint(3,10)
@@ -309,12 +316,8 @@ class Main():
                 self.StateQueue.append("point_up")
             elif self.magicNumber >= 120 and self.magicNumber < 130:
                 self.StateQueue.append("look")
-            elif self.magicNumber >= 110 and self.magicNumber < 120:
-                self.StateQueue.append("think")
             elif self.magicNumber >= 99 and self.magicNumber < 110:
                 self.StateQueue.append("shrink")
-            elif self.magicNumber >= 80 and self.magicNumber < 99:
-                self.StateQueue.append("notes")
             elif self.magicNumber >= 70 and self.magicNumber < 80:
                 self.StateQueue.append("rest")
             elif self.magicNumber >= 60 and self.magicNumber < 70:
@@ -360,6 +363,7 @@ class Main():
                 self.currentState = "tornado"
             case 2:
                 self.currentState = "airplane"
+        self.states[self.currentState].playSound()
 
     def openSpotify(self) -> None:
         path = f"C:\\Users\\{self.user}\\AppData\\Roaming\\Spotify\\Spotify.exe"
@@ -376,8 +380,10 @@ class Main():
             self.currentState = "alert"
         else:
             self.currentState = "music"
+            self.states[self.currentState].playSound()
         self.currentFrame = 0
         self.animationFinished = False
+        
             
     def openCredits(self) -> None:
         process = subprocess.Popen(["notepad.exe", self.txtDir + "credits.txt"])
@@ -385,11 +391,22 @@ class Main():
         self.currentState = "check"
         self.currentFrame = 0
         self.animationFinished = False
+        self.states[self.currentState].playSound()
     
     def openNotes(self) -> None:
+        self.StateQueue[:] = []
+        if random.randint(0,1):
+            self.currentState = "notes"
+        else:
+            self.currentState = "think"
+        self.currentFrame = 0
+        self.animationFinished = False
+        self.states[self.currentState].playSound()
+        
+    def note(self):
         notes : list = ["hungry","meow"]
         process = subprocess.Popen(["notepad.exe", self.txtDir + notes[random.randint(0,len(notes)-1)] + ".txt"])
-    
+        
     def openError(self,msg = "") -> None:
         self.error = popupWindow("Error",msg, "error")
     
@@ -412,10 +429,13 @@ class Main():
                 self.StateQueue[:] = []
                 if random.randint(0,1):
                     self.currentState = "search"
+                    self.states[self.currentState].playSound()
                 else:
                     self.currentState = "glasses"
+                    self.states[self.currentState].playSound()
                 self.currentFrame = 0
-                self.animationFinished = False          
+                self.animationFinished = False       
+           
     
     def increment(self, maxFrames) -> None:
         if self.currentFrame >= maxFrames - 1:
@@ -441,6 +461,7 @@ class Main():
         self.currentState = "print"
         self.currentFrame = 0
         self.animationFinished = False
+        self.states[self.currentState].playSound()
         printthread = threading.Thread(target=os.startfile,
                                        args=(".\\txt\\clippy.txt", "print",),
                                        daemon=True)
