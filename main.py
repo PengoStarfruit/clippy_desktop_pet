@@ -75,7 +75,7 @@ class popupWindow():
     
 class State():
     def __init__(self, nextState : str = "", repeat : int = random.randint(3,10), sfx : str = "", speed : int = 120) -> None:
-        self.soundsDir : str = ".//sounds//"
+        self.soundsDir : str = ".\\sounds\\"
         self.nextState : str = nextState
         self.repeat : int = repeat
         self.speed : int = speed
@@ -99,8 +99,8 @@ class Main():
             "bike_entrance" : State("idle2",repeat=0, sfx="entrance"),
             "bike_exit" : State(repeat=0,sfx="exit_bike"),
             "idle2" : State(), 
-            "music" : State(repeat=0, nextState= "music_playing"),
-            "music_playing" : State(repeat=0, nextState="music_ending",sfx="music_playing"),
+            "music" : State(repeat=0, nextState= "music_playing",sfx="music_playing"),
+            "music_playing" : State(repeat=0, nextState="music_ending"),
             "music_ending" : State(repeat=0, nextState="idle2"),
             "airplane" : State(repeat=0, sfx="airplane"),
             "eepy" : State(repeat = 0, nextState="idle2"),
@@ -108,7 +108,7 @@ class Main():
             "check_reverse" : State(repeat=0, nextState="idle2", speed=80),
             "shrink" : State(repeat = 0, nextState="idle2"),
             "notes" : State(repeat = 0, nextState="idle2",sfx="notes"),
-            "airplane" : State(repeat = 0),
+            "airplane" : State(repeat = 0, sfx="airplane"),
             "alert" : State(repeat=0, nextState="idle2", speed= 80),
             "atom" : State(repeat=0,nextState="idle2",sfx="atom"),
             "eye_glass" : State(repeat=0,nextState="idle2",sfx="spy_glass"),
@@ -252,12 +252,7 @@ class Main():
         self.titleBar.bind("<B1-Motion>", self.moveWindow)
         self.title.bind("<Button-1>", self.startMove)
         self.title.bind("<B1-Motion>", self.moveWindow)
-        
-        startThread = threading.Thread(target=playsound,
-                                       args=(f"{self.soundsDir}entrance.mp3",),
-                                       daemon=True)
-        
-        self.root.after(1, startThread.start)                                                
+                                                       
         self.root.after(10, self.states["bike_entrance"].playSound)
         self.root.after(10, self.update)
         self.root.mainloop()
