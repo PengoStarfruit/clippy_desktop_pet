@@ -381,12 +381,22 @@ class Main():
         
             
     def openCredits(self) -> None:
-        process = subprocess.Popen(["notepad.exe", self.txtDir + "credits.txt"])
+        try:
+            process = subprocess.Popen(["notepad.exe", self.txtDir + "credits.txt"])
+        except FileNotFoundError:
+            self.openError("Credits wasn't found at location.")
+            failed = True
+        except Exception as e:
+            self.openError(str(e))
         self.StateQueue[:] = []
-        self.currentState = "check"
+        
+        if failed:
+            self.currentState = "alert"
+        else:
+            self.currentState = "check"
+            self.states[self.currentState].playSound()
         self.currentFrame = 0
         self.animationFinished = False
-        self.states[self.currentState].playSound()
     
     def openNotes(self) -> None:
         self.StateQueue[:] = []
@@ -413,6 +423,7 @@ class Main():
 
             if len(dir) == 0:
                 self.openError("No txt files in food_bin.")
+                self.currentState = "alert"
             else:
                 for x in dir:
                     os.remove(path + x)
@@ -428,8 +439,8 @@ class Main():
                 else:
                     self.currentState = "glasses"
                     self.states[self.currentState].playSound()
-                self.currentFrame = 0
-                self.animationFinished = False       
+            self.currentFrame = 0
+            self.animationFinished = False       
            
     
     def increment(self, maxFrames) -> None:
