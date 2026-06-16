@@ -288,7 +288,7 @@ class Main():
             self.hunger -=1
             self.time = 0
             if self.hunger == 1:
-                self.starve = popupWindow("Warning","I feel like the Irish during the great potato famine", "error")
+                self.starve = popupWindow("Warning","Im Starving", "error")
                 
             for x in range(0,len(self.bars)):
                 if x >= self.hunger:
@@ -399,18 +399,26 @@ class Main():
         self.animationFinished = False
     
     def openNotes(self) -> None:
+        dir = os.listdir(self.txtDir)
+        
         self.StateQueue[:] = []
-        if random.randint(0,1):
-            self.currentState = "notes"
+        if len(dir) == 0:
+            self.openError("No txt files in folder.")
+            self.currentState = "alert"
         else:
-            self.currentState = "think"
+            if random.randint(0,1):
+                self.currentState = "notes"
+                self.states[self.currentState].playSound()
+            else:
+                self.currentState = "think"
         self.currentFrame = 0
         self.animationFinished = False
-        self.states[self.currentState].playSound()
+
         
     def note(self):
-        notes : list = ["hungry","meow"]
-        process = subprocess.Popen(["notepad.exe", self.txtDir + notes[random.randint(0,len(notes)-1)] + ".txt"])
+        dir = os.listdir(self.txtDir)
+    
+        process = subprocess.Popen(["notepad.exe", self.txtDir + dir[random.randint(0,len(dir) -1)]])
         
     def openError(self,msg = "") -> None:
         self.error = popupWindow("Error",msg, "error")
@@ -463,16 +471,23 @@ class Main():
         self.StateQueue.pop(0)  
     
     def Print(self):
-        self.StateQueue[:] = []
-        self.currentState = "print"
+        dir = os.listdir(self.txtDir)
+        
         self.currentFrame = 0
+        self.StateQueue[:] = []
         self.animationFinished = False
-        self.states[self.currentState].playSound()
-        printthread = threading.Thread(target=os.startfile,
+        
+        if "clippy.txt" not in dir:
+            self.openError("Clippy ASCII art missing.")
+            self.currentState = "alert"
+        else:
+            self.currentState = "print"
+            printthread = threading.Thread(target=os.startfile,
                                        args=(".\\txt\\clippy.txt", "print",),
                                        daemon=True)
-        printthread.start()
-    
+            printthread.start()
+        self.states[self.currentState].playSound()
+        
     #draggability functionality    
     def startMove(self, event) -> None:
         self.root.x = event.x
