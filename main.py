@@ -118,7 +118,7 @@ class Main():
             "tornado" : State(repeat = 0,sfx="tornado"),
             "rest" : State(repeat = 0, nextState="rest_reverse"),
             "rest_reverse" : State(repeat=0,nextState="idle2"),
-            "search" : State(repeat = 0, nextState="idle2",sfx="eating"),
+            "search" : State(repeat = 0, nextState="idle2"),
             "glasses" : State(repeat = 0, nextState="idle2",sfx="glasses"),
             "print" : State(repeat = 0, nextState="print_reverse",sfx="printing"),
             "print_reverse" : State(repeat = 0, nextState="idle2"),
